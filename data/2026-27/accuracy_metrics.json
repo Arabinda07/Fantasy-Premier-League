@@ -1,55 +1,55 @@
 {
   "evaluated_gw": 12,
-  "evaluated_at": "2026-11-29T14:43:03.180124+00:00",
+  "evaluated_at": "2026-11-30T17:41:38.708738+00:00",
   "season": "2026-27",
   "total_players": 674,
-  "active_players": 461,
-  "overall_mae": 1.29,
-  "overall_rmse": 2.13,
-  "starters_mae": 1.86,
-  "starters_rmse": 2.57,
-  "rank_correlation": 0.436,
+  "active_players": 462,
+  "overall_mae": 1.28,
+  "overall_rmse": 2.27,
+  "starters_mae": 1.85,
+  "starters_rmse": 2.74,
+  "rank_correlation": 0.478,
   "brier_score_cs": 0.198,
   "positional": [
     {
       "pos": "GK",
       "count": 25,
-      "mae": 2.32,
-      "rmse": 2.55,
+      "mae": 2.27,
+      "rmse": 2.69,
       "meanPred": 3.31,
-      "meanAct": 1.52,
-      "bias": 1.79,
+      "meanAct": 2.32,
+      "bias": 0.99,
       "status": "OVER_PROJECTED"
     },
     {
       "pos": "DEF",
-      "count": 146,
-      "mae": 2.02,
-      "rmse": 2.57,
-      "meanPred": 2.35,
-      "meanAct": 1.16,
-      "bias": 1.19,
+      "count": 147,
+      "mae": 2.08,
+      "rmse": 2.73,
+      "meanPred": 2.34,
+      "meanAct": 1.69,
+      "bias": 0.65,
       "status": "OVER_PROJECTED"
     },
     {
       "pos": "MID",
       "count": 186,
-      "mae": 1.86,
-      "rmse": 2.67,
+      "mae": 1.8,
+      "rmse": 2.9,
       "meanPred": 2.27,
-      "meanAct": 1.61,
-      "bias": 0.66,
-      "status": "OVER_PROJECTED"
+      "meanAct": 2.36,
+      "bias": -0.09,
+      "status": "CALIBRATED"
     },
     {
       "pos": "FWD",
-      "count": 43,
-      "mae": 2.05,
-      "rmse": 3.07,
-      "meanPred": 2.19,
-      "meanAct": 1.91,
-      "bias": 0.29,
-      "status": "OVER_PROJECTED"
+      "count": 44,
+      "mae": 2.03,
+      "rmse": 3.19,
+      "meanPred": 2.16,
+      "meanAct": 2.82,
+      "bias": -0.66,
+      "status": "UNDER_PROJECTED"
     }
   ],
   "outliers": [
@@ -60,6 +60,15 @@
       "pred": 1.77,
       "actual": 19,
       "diff": "+17.2",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Maddison",
+      "team": "Spurs",
+      "pos": "ASSET",
+      "pred": 1.84,
+      "actual": 16,
+      "diff": "+14.2",
       "reason": "High conversion or unexpected haul"
     },
     {
@@ -87,15 +96,6 @@
       "pred": 3.72,
       "actual": 14,
       "diff": "+10.3",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Emegha",
-      "team": "Chelsea",
-      "pos": "ASSET",
-      "pred": 1.91,
-      "actual": 12,
-      "diff": "+10.1",
       "reason": "High conversion or unexpected haul"
     },
     {

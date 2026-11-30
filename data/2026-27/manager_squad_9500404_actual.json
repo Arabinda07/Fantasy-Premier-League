@@ -4,8 +4,8 @@
   "team_name": "Fuljhore Giants",
   "season": "2026-27",
   "last_updated_gw": 13,
-  "overall_rank": 5257717,
-  "overall_points": 613,
+  "overall_rank": 5868844,
+  "overall_points": 623,
   "bank": 3.9,
   "team_value": 102.0,
   "free_transfers": 5,
@@ -13,36 +13,36 @@
   "squad_codes": [
     80201,
     226597,
-    469142,
     465730,
+    469142,
+    466075,
     201658,
     222531,
     446008,
     244851,
-    466052,
     177815,
     444102,
     154561,
-    466075,
+    466052,
     586309,
     122798
   ],
   "starter_codes": [
     80201,
     226597,
-    469142,
     465730,
+    469142,
+    466075,
     201658,
     222531,
     446008,
     244851,
-    466052,
     177815,
     444102
   ],
   "bench_codes": [
     154561,
-    466075,
+    466052,
     586309,
     122798
   ],
@@ -50,5 +50,5 @@
   "vice_captain_code": 80201,
   "selling_prices": {},
   "purchase_prices": {},
-  "updated_at": "2026-11-29 14:43:06 UTC"
+  "updated_at": "2026-11-30 17:41:42 UTC"
 }
