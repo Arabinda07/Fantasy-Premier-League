@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-10-21T10:47:05.831047+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Gibbs-White [Squad holds £4.9M in trapped bench capital (Gibbs-White, Barry). Pruning via 2 FTs yields +5.3 pts into starters without burning Wildcard (Option Hurdle: 20.3 pts).] | [!] Nightly Price Risk: B.Fernandes (-198,413), Wissa (-170,916), Gibbs-White (-97,951) (Execute before 01:15 GMT to protect value)",
-      "outlier_flags": []
-    },
-    "gameweek": 8
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-10-22T10:48:50.261209+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -795,6 +779,22 @@
       "starting_xp": 0.0,
       "captain": null,
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
+      "outlier_flags": []
+    },
+    "gameweek": 14
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-02T00:39:26.692432+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.9M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 14

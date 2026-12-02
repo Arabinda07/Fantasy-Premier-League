@@ -5,14 +5,14 @@
   "is_completed": false,
   "participated": true,
   "overall_points": 623,
-  "overall_rank": 5894781,
+  "overall_rank": 5894778,
   "manager_profile": {
     "entry_id": 9500404,
     "manager_name": "Arabinda Saha",
     "team_name": "Fuljhore Giants",
-    "overall_rank": 5894781,
+    "overall_rank": 5894778,
     "overall_points": 623,
-    "bank": 3.9,
+    "bank": 0.0,
     "team_value": 101.8,
     "free_transfers": 1,
     "active_chip": null,
@@ -130,7 +130,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -287,7 +287,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -459,7 +459,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -658,7 +658,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -844,7 +844,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -1038,7 +1038,7 @@
             "name": "Gibbs-White",
             "pos": "MID",
             "team": "NFO",
-            "cost": 7.8,
+            "cost": 7.9,
             "xp": 3.5
           },
           {
@@ -1174,11 +1174,11 @@
     "league_id": 1305495,
     "league_name": "Arsenal Bengal FPL 2026-27",
     "event_points": 0,
-    "event_rank": 0,
+    "event_rank": 10828649,
     "points_on_bench": 0,
     "gw": 14
   },
-  "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
+  "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.9M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
   "falling_price_risks": [],
   "chip_recommendations": {
     "3xc": {
@@ -1519,7 +1519,7 @@
       "web_name": "Gibbs-White",
       "team": "Nott'm Forest",
       "position": "MID",
-      "cost": 7.8,
+      "cost": 7.9,
       "expected_points": 3.78,
       "is_starter": true,
       "is_captain": false,
@@ -1540,9 +1540,9 @@
       "sp_fk_order": 1,
       "capt_conf": 1.0,
       "c11_included_in_xp": false,
-      "now_cost": 7.8,
-      "purchase_price": 7.8,
-      "selling_price": 7.8,
+      "now_cost": 7.9,
+      "purchase_price": 7.9,
+      "selling_price": 7.9,
       "retained_profit": 0.0,
       "price_trend": "STABLE",
       "manager_name": "Nuno Esp\u00edrito Santo",
@@ -2030,7 +2030,7 @@
       "web_name": "Gibbs-White",
       "team": "Nott'm Forest",
       "position": "MID",
-      "cost": 78.0,
+      "cost": 79.0,
       "expected_points": 3.78,
       "is_starter": true,
       "is_captain": false,
@@ -2238,7 +2238,7 @@
       "web_name": "Gibbs-White",
       "team": "Nott'm Forest",
       "position": "MID",
-      "cost": 7.8,
+      "cost": 7.9,
       "expected_points": 3.77577,
       "is_starter": true,
       "is_captain": false,
@@ -2333,7 +2333,7 @@
       ],
       "hits_taken": 0,
       "net_xp": 57.505,
-      "bank": 6.6
+      "bank": 2.7
     },
     {
       "gw": 15,
@@ -2345,7 +2345,7 @@
       ],
       "hits_taken": 0,
       "net_xp": 57.4684,
-      "bank": 6.2
+      "bank": 2.3
     },
     {
       "gw": 16,
@@ -2353,7 +2353,7 @@
       "transfers_out": [],
       "hits_taken": 0,
       "net_xp": 63.722,
-      "bank": 6.2
+      "bank": 2.3
     }
   ],
   "dixon_coles_fixtures": [
@@ -3151,7 +3151,7 @@
           "web_name": "Gibbs-White",
           "team": "Nott'm Forest",
           "position": "MID",
-          "cost": 7.8,
+          "cost": 7.9,
           "expected_points": 3.7758,
           "is_starter": 1,
           "is_captain": 0,
@@ -3174,9 +3174,9 @@
           "sp_fk_order": 1,
           "capt_conf": 1.0,
           "c11_included_in_xp": false,
-          "now_cost": 7.8,
-          "purchase_price": 7.8,
-          "selling_price": 7.8,
+          "now_cost": 7.9,
+          "purchase_price": 7.9,
+          "selling_price": 7.9,
           "retained_profit": 0.0,
           "price_trend": "STABLE",
           "manager_name": "Nuno Esp\u00edrito Santo",
@@ -3404,8 +3404,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": 3,
-          "ownership_pct": 0.457,
-          "eo": 0.6557,
+          "ownership_pct": 0.456,
+          "eo": 0.6543,
           "floor_p10": 1.2,
           "median_p50": 3.3,
           "ceiling_p90": 5.8,
@@ -3492,7 +3492,7 @@
           }
         }
       ],
-      "budget_used": 101.8
+      "budget_used": 101.9
     },
     "rank_protect": {
       "strategy_id": "rank_protect",
@@ -3613,8 +3613,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": null,
-          "ownership_pct": 0.457,
-          "eo": 0.6557,
+          "ownership_pct": 0.456,
+          "eo": 0.6543,
           "floor_p10": 1.2,
           "median_p50": 3.3,
           "ceiling_p90": 5.8,
@@ -4148,7 +4148,7 @@
           "web_name": "Gibbs-White",
           "team": "Nott'm Forest",
           "position": "MID",
-          "cost": 7.8,
+          "cost": 7.9,
           "expected_points": 3.7758,
           "is_starter": 0,
           "is_captain": 0,
@@ -4171,9 +4171,9 @@
           "sp_fk_order": 1,
           "capt_conf": 1.0,
           "c11_included_in_xp": false,
-          "now_cost": 7.8,
-          "purchase_price": 7.8,
-          "selling_price": 7.8,
+          "now_cost": 7.9,
+          "purchase_price": 7.9,
+          "selling_price": 7.9,
           "retained_profit": 0.0,
           "price_trend": "STABLE",
           "manager_name": "Nuno Esp\u00edrito Santo",
@@ -4242,7 +4242,7 @@
           }
         }
       ],
-      "budget_used": 101.8
+      "budget_used": 101.9
     },
     "differential_chase": {
       "strategy_id": "differential_chase",
@@ -4651,7 +4651,7 @@
           "web_name": "Gibbs-White",
           "team": "Nott'm Forest",
           "position": "MID",
-          "cost": 7.8,
+          "cost": 7.9,
           "expected_points": 3.7758,
           "is_starter": 1,
           "is_captain": 0,
@@ -4674,9 +4674,9 @@
           "sp_fk_order": 1,
           "capt_conf": 1.0,
           "c11_included_in_xp": false,
-          "now_cost": 7.8,
-          "purchase_price": 7.8,
-          "selling_price": 7.8,
+          "now_cost": 7.9,
+          "purchase_price": 7.9,
+          "selling_price": 7.9,
           "retained_profit": 0.0,
           "price_trend": "STABLE",
           "manager_name": "Nuno Esp\u00edrito Santo",
@@ -4953,8 +4953,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": 4,
-          "ownership_pct": 0.457,
-          "eo": 0.6557,
+          "ownership_pct": 0.456,
+          "eo": 0.6543,
           "floor_p10": 1.2,
           "median_p50": 3.3,
           "ceiling_p90": 5.8,
@@ -4992,7 +4992,7 @@
           }
         }
       ],
-      "budget_used": 101.8
+      "budget_used": 101.9
     }
   },
   "chip_simulations": {
@@ -6615,8 +6615,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": null,
-          "ownership_pct": 0.457,
-          "eo": 0.6557,
+          "ownership_pct": 0.456,
+          "eo": 0.6543,
           "floor_p10": 1.2,
           "median_p50": 3.3,
           "ceiling_p90": 5.8,
@@ -7099,7 +7099,7 @@
           "web_name": "Gibbs-White",
           "team": "Nott'm Forest",
           "position": "MID",
-          "cost": 7.8,
+          "cost": 7.9,
           "expected_points": 3.7758,
           "is_starter": 1,
           "is_captain": 0,
@@ -7122,9 +7122,9 @@
           "sp_fk_order": 1,
           "capt_conf": 1.0,
           "c11_included_in_xp": false,
-          "now_cost": 7.8,
-          "purchase_price": 7.8,
-          "selling_price": 7.8,
+          "now_cost": 7.9,
+          "purchase_price": 7.9,
+          "selling_price": 7.9,
           "retained_profit": 0.0,
           "price_trend": "STABLE",
           "manager_name": "Nuno Esp\u00edrito Santo",
@@ -7243,7 +7243,7 @@
         }
       ],
       "bench": [],
-      "budget_used": 101.8
+      "budget_used": 101.9
     },
     "3xc": {
       "chip_name": "Triple Captain",
@@ -7652,7 +7652,7 @@
           "web_name": "Gibbs-White",
           "team": "Nott'm Forest",
           "position": "MID",
-          "cost": 7.8,
+          "cost": 7.9,
           "expected_points": 3.7758,
           "is_starter": 1,
           "is_captain": 0,
@@ -7675,9 +7675,9 @@
           "sp_fk_order": 1,
           "capt_conf": 1.0,
           "c11_included_in_xp": false,
-          "now_cost": 7.8,
-          "purchase_price": 7.8,
-          "selling_price": 7.8,
+          "now_cost": 7.9,
+          "purchase_price": 7.9,
+          "selling_price": 7.9,
           "retained_profit": 0.0,
           "price_trend": "STABLE",
           "manager_name": "Nuno Esp\u00edrito Santo",
@@ -7905,8 +7905,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": 3,
-          "ownership_pct": 0.457,
-          "eo": 0.6557,
+          "ownership_pct": 0.456,
+          "eo": 0.6543,
           "floor_p10": 1.2,
           "median_p50": 3.3,
           "ceiling_p90": 5.8,
@@ -7993,7 +7993,7 @@
           }
         }
       ],
-      "budget_used": 101.8
+      "budget_used": 101.9
     }
   },
   "multi_horizon_plan": [
@@ -8007,7 +8007,7 @@
       ],
       "hits_taken": 0,
       "net_xp": 57.505,
-      "bank": 6.6
+      "bank": 2.7
     },
     {
       "gw": 15,
@@ -8019,7 +8019,7 @@
       ],
       "hits_taken": 0,
       "net_xp": 57.4684,
-      "bank": 6.2
+      "bank": 2.3
     },
     {
       "gw": 16,
@@ -8027,7 +8027,7 @@
       "transfers_out": [],
       "hits_taken": 0,
       "net_xp": 63.722,
-      "bank": 6.2
+      "bank": 2.3
     }
   ]
 }
