@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-10-25T10:20:36.887971+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Palmer [Squad holds £4.3M in trapped bench capital (De Cuyper, Calafiori). Pruning via 2 FTs yields +4.7 pts into starters without burning Wildcard (Option Hurdle: 19.1 pts).]",
-      "outlier_flags": []
-    },
-    "gameweek": 9
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-10-26T11:47:55.294986+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -795,6 +779,22 @@
       "starting_xp": 0.0,
       "captain": null,
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds £6.0M in trapped bench capital (Barry, Calvert-Lewin). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
+      "outlier_flags": []
+    },
+    "gameweek": 15
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-06T14:50:37.761529+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds £6.8M in trapped bench capital (Tavernier, Barry). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
       "outlier_flags": []
     },
     "gameweek": 15
