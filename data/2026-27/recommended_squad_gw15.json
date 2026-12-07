@@ -34,8 +34,8 @@
   ],
   "proposed_bench_codes": [
     80201,
-    201658,
     586309,
+    201658,
     466075
   ],
   "transfers_in": [
@@ -46,8 +46,8 @@
   ],
   "transfers_count": 1,
   "hits_taken": 0,
-  "starting_xp": 50.527,
+  "starting_xp": 50.6597,
   "captain_code": 223094,
   "vice_captain_code": 465730,
-  "updated_at": "2026-12-06 14:50:32 UTC"
+  "updated_at": "2026-12-07 17:48:27 UTC"
 }
