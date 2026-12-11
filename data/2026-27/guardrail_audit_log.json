@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-10-30T11:49:39.537747+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £4.2M in trapped bench capital (De Cuyper, Calvert-Lewin). Pruning via 2 FTs yields +4.6 pts into starters without burning Wildcard (Option Hurdle: 19.1 pts).] | [!] Nightly Price Risk: Calafiori (-428,197), Palmer (-129,474), Calvert-Lewin (-156,239), Wissa (-165,574) (Execute before 01:15 GMT to protect value)",
-      "outlier_flags": []
-    },
-    "gameweek": 9
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-10-30T20:32:30.212422+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -795,6 +779,22 @@
       "starting_xp": 0.0,
       "captain": null,
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £5.5M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.0 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-143,177) (Execute before 01:15 GMT to protect value)",
+      "outlier_flags": []
+    },
+    "gameweek": 15
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-11T22:36:58.345381+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £9.2M in trapped bench capital (Gabriel, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Tavernier (-131,929), Cherki (-190,181), Calafiori (-139,410) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
