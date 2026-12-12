@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-10-31T11:23:13.413491+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Van Hecke | [OUT] Calafiori [Squad holds £4.2M in trapped bench capital (De Cuyper, Calvert-Lewin). Pruning via 2 FTs yields +4.6 pts into starters without burning Wildcard (Option Hurdle: 19.1 pts).] | [!] Nightly Price Risk: Calafiori (-693,961), Gibbs-White (-111,142), Palmer (-136,518), Cherki (-206,674), Calvert-Lewin (-169,310), Wissa (-246,471) (Execute before 01:15 GMT to protect value)",
-      "outlier_flags": []
-    },
-    "gameweek": 9
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-11-01T12:15:04.506704+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -798,5 +782,21 @@
       "outlier_flags": []
     },
     "gameweek": 15
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-12T21:13:00.244730+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Barnes [Squad holds £4.4M in trapped bench capital (Rudoni, Schade). Pruning via 2 FTs yields +4.8 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
+      "outlier_flags": []
+    },
+    "gameweek": 16
   }
 ]
