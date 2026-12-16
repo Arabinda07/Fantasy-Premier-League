@@ -5,12 +5,12 @@
   "is_completed": false,
   "participated": true,
   "overall_points": 778,
-  "overall_rank": 5549014,
+  "overall_rank": 5549012,
   "manager_profile": {
     "entry_id": 9500404,
     "manager_name": "Arabinda Saha",
     "team_name": "Fuljhore Giants",
-    "overall_rank": 5549014,
+    "overall_rank": 5549012,
     "overall_points": 778,
     "bank": 2.4,
     "team_value": 102.4,
@@ -1148,9 +1148,9 @@
     "points_on_bench": 3,
     "gw": 16
   },
-  "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-140,199) (Execute before 01:15 GMT to protect value)",
+  "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-142,336) (Execute before 01:15 GMT to protect value)",
   "falling_price_risks": [
-    "Van Hecke (-140,199)"
+    "Van Hecke (-142,336)"
   ],
   "chip_recommendations": {
     "3xc": {
@@ -4989,8 +4989,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": null,
-          "ownership_pct": 0.161,
-          "eo": 0.2576,
+          "ownership_pct": 0.162,
+          "eo": 0.2592,
           "floor_p10": 1.7,
           "median_p50": 4.6,
           "ceiling_p90": 9.4,
@@ -5739,8 +5739,8 @@
           "is_captain": 0,
           "is_vice_captain": 0,
           "bench_order": null,
-          "ownership_pct": 0.161,
-          "eo": 0.2576,
+          "ownership_pct": 0.162,
+          "eo": 0.2592,
           "floor_p10": 1.7,
           "median_p50": 4.6,
           "ceiling_p90": 9.4,
