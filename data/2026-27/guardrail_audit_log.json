@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-11-07T12:02:54.129985+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Van Hecke | [OUT] Robinson [Squad holds £5.3M in trapped bench capital (Mbeumo, Calvert-Lewin). Pruning via 2 FTs yields +5.7 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).]",
-      "outlier_flags": []
-    },
-    "gameweek": 11
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-11-08T12:23:20.464907+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -795,6 +779,22 @@
       "starting_xp": 0.0,
       "captain": null,
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-338,180), Schade (-91,996) (Execute before 01:15 GMT to protect value)",
+      "outlier_flags": []
+    },
+    "gameweek": 16
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-19T11:12:06.805491+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Barnes (-171,889), Van Hecke (-444,515), Schade (-114,276) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16

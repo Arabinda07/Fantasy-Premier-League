@@ -1,14 +1,14 @@
 {
   "entry_id": 9500404,
-  "manager_name": "Arabinda Saha",
-  "team_name": "Fuljhore Giants",
+  "manager_name": "Live Manager",
+  "team_name": "Team 9500404",
   "season": "2026-27",
   "last_updated_gw": 16,
-  "overall_rank": 5548996,
-  "overall_points": 778,
+  "overall_rank": 150000,
+  "overall_points": 65,
   "bank": 2.4,
   "team_value": 102.4,
-  "free_transfers": 4,
+  "free_transfers": 5,
   "active_chip": null,
   "squad_codes": [
     154561,
@@ -50,5 +50,5 @@
   "vice_captain_code": 201666,
   "selling_prices": {},
   "purchase_prices": {},
-  "updated_at": "2026-12-18 20:23:52 UTC"
+  "updated_at": "2026-12-19 11:12:01 UTC"
 }
