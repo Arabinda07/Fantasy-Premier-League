@@ -25,17 +25,17 @@
     502500,
     465730,
     154561,
+    201666,
     480457,
     226597,
     222531,
     513418,
-    223094,
-    122798
+    223094
   ],
   "proposed_bench_codes": [
     80201,
+    122798,
     466075,
-    201666,
     201658
   ],
   "transfers_in": [
@@ -46,8 +46,8 @@
   ],
   "transfers_count": 1,
   "hits_taken": 0,
-  "starting_xp": 47.524,
+  "starting_xp": 48.4441,
   "captain_code": 502500,
   "vice_captain_code": 223094,
-  "updated_at": "2026-12-20 11:20:34 UTC"
+  "updated_at": "2026-12-21 13:45:21 UTC"
 }

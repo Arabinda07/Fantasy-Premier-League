@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-11-11T13:08:33.498603+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Van Hecke | [OUT] Robinson [Squad holds £5.3M in trapped bench capital (Mbeumo, Calvert-Lewin). Pruning via 2 FTs yields +5.7 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).]",
-      "outlier_flags": []
-    },
-    "gameweek": 11
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-11-12T14:11:15.569321+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -795,6 +779,22 @@
       "starting_xp": 0.0,
       "captain": null,
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds £6.8M in trapped bench capital (Barnes, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
+      "outlier_flags": []
+    },
+    "gameweek": 17
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-21T13:45:29.244034+00:00",
+    "details": {
+      "starting_xp": 0.0,
+      "captain": null,
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds £6.0M in trapped bench capital (Calafiori, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 17
