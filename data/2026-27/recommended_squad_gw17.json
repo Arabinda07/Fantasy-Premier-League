@@ -5,7 +5,6 @@
   "proposed_squad_codes": [
     469142,
     80201,
-    586309,
     502500,
     465730,
     201658,
@@ -16,12 +15,12 @@
     226597,
     222531,
     513418,
+    177815,
     223094,
     122798
   ],
   "proposed_starter_codes": [
     469142,
-    586309,
     502500,
     465730,
     154561,
@@ -30,24 +29,25 @@
     226597,
     222531,
     513418,
+    177815,
     223094
   ],
   "proposed_bench_codes": [
     80201,
     122798,
-    466075,
-    201658
+    201658,
+    466075
   ],
   "transfers_in": [
     502500
   ],
   "transfers_out": [
-    177815
+    586309
   ],
   "transfers_count": 1,
   "hits_taken": 0,
-  "starting_xp": 48.4441,
-  "captain_code": 502500,
-  "vice_captain_code": 223094,
-  "updated_at": "2026-12-21 13:45:21 UTC"
+  "starting_xp": 48.7529,
+  "captain_code": 465730,
+  "vice_captain_code": 502500,
+  "updated_at": "2026-12-22 11:01:00 UTC"
 }
