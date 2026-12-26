@@ -3,11 +3,11 @@
   "manager_name": "Arabinda Saha",
   "team_name": "Fuljhore Giants",
   "season": "2026-27",
-  "last_updated_gw": 17,
-  "overall_rank": 4919559,
+  "last_updated_gw": 18,
+  "overall_rank": 4905906,
   "overall_points": 863,
-  "bank": 2.4,
-  "team_value": 102.4,
+  "bank": 1.7,
+  "team_value": 102.5,
   "free_transfers": 5,
   "active_chip": null,
   "squad_codes": [
@@ -15,25 +15,25 @@
     226597,
     469142,
     465730,
-    122798,
-    480457,
+    466075,
+    60307,
     222531,
     201666,
     586309,
     177815,
     223094,
     80201,
-    466075,
     201658,
-    513418
+    480457,
+    122798
   ],
   "starter_codes": [
     154561,
     226597,
     469142,
     465730,
-    122798,
-    480457,
+    466075,
+    60307,
     222531,
     201666,
     586309,
@@ -42,13 +42,13 @@
   ],
   "bench_codes": [
     80201,
-    466075,
     201658,
-    513418
+    480457,
+    122798
   ],
   "captain_code": 223094,
   "vice_captain_code": 201666,
   "selling_prices": {},
   "purchase_prices": {},
-  "updated_at": "2026-12-25 21:10:44 UTC"
+  "updated_at": "2026-12-26 12:04:19 UTC"
 }
