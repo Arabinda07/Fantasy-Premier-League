@@ -174,14 +174,13 @@ class TestAdversarialTypeSafeIntegration:
 
         # 15-player squad passing structural gates but carrying an extreme xP outlier flag
         starters = [
-            {"player_code": 100 + i, "web_name": f"P{i}", "position": "MID", "expected_points": 5.0}
-            for i in range(11)
+            {"player_code": 100 + i, "web_name": f"P{i}", "position": pos, "expected_points": 5.0}
+            for i, pos in enumerate(["GK"] + ["DEF"] * 3 + ["MID"] * 5 + ["FWD"] * 2)
         ]
-        starters[0]["position"] = "GK"
         starters[0]["expected_points"] = 35.0  # Outlier > 28.0 xP triggers flag
         bench = [
-            {"player_code": 200 + i, "web_name": f"B{i}", "position": "DEF", "expected_points": 1.0}
-            for i in range(4)
+            {"player_code": 200 + i, "web_name": f"B{i}", "position": pos, "expected_points": 1.0}
+            for i, pos in enumerate(["GK", "DEF", "DEF", "FWD"])
         ]
 
         payload = {

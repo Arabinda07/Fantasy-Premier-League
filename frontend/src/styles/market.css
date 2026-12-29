@@ -1,0 +1,129 @@
+/* ==========================================================================
+   PRICE TRACKER & THERMOMETER (DESIGN.md TOKENS)
+   ========================================================================== */
+
+.market-panels-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .market-panels-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.market-wire-panel {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.market-wire-table th,
+.market-wire-table td {
+  padding: 8px 12px;
+}
+
+.velocity-wire-track {
+  width: 60px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.velocity-wire-fill {
+  height: 100%;
+  background: var(--text-secondary);
+  border-radius: var(--radius-xs);
+}
+
+.market-wire-delta {
+  font-weight: 700;
+  font-feature-settings: 'tnum' 1;
+  white-space: nowrap;
+}
+
+.market-wire-delta.rising {
+  color: var(--accent-emerald);
+}
+
+.market-wire-delta.falling {
+  color: var(--accent-crimson);
+}
+
+.market-chip-guide-collapsible {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-top: 20px;
+}
+
+.chip-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-5);
+  margin-top: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .chip-guide-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .chip-guide-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .chip-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chip-guide-card {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.chip-guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.chip-guide-title {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.chip-guide-gain {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.12);
+  padding: var(--space-1) 5px;
+  border-radius: var(--radius-xs);
+}
+
+.chip-guide-target {
+  font-size: var(--text-base);
+  color: var(--accent-amber);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.chip-guide-reason {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}

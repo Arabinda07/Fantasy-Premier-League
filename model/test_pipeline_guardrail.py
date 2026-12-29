@@ -69,6 +69,40 @@ def create_sample_matchday_payload(corrupt: bool = False, extreme_xp: bool = Fal
     }
 
 
+@pytest.mark.parametrize("invalid", ["formation", "quotas", "unknown"])
+def test_positions_halt_before_bridge(tmp_path: Path, invalid: str) -> None:
+    payload = create_sample_matchday_payload()
+    xi, bench = payload["recommended_starters"], payload["recommended_bench"]
+    if invalid == "formation":
+        xi[1], bench[3] = bench[3], xi[1]
+    else:
+        bench[1]["position"] = "MID" if invalid == "quotas" else None
+    bridge = MagicMock()
+    verdict = PipelineGuardrail(bridge).audit_matchday_output(matchday_payload=payload, data_root=str(tmp_path))
+    assert not verdict.passed and verdict.anomaly_type == "formation_invalid"
+    bridge.ask.assert_not_called()
+
+
+@pytest.mark.parametrize("signal", ["pipeline_severity_score", "abort_execution", "recommendation"])
+@pytest.mark.parametrize("confidence", [None, 0.799, 0.80])
+def test_legal_352_requires_confidence_on_trigger(tmp_path: Path, signal: str, confidence: float | None) -> None:
+    answers = {
+        "pipeline_severity_score": {"score": 2.05, "confidence": 0.04},
+        "anomaly_type": {"choice": "formation_invalid", "confidence": 0.18},
+        "abort_execution": {"noul": 0.60},
+        "recommendation": {"choice": "emergency_halt"},
+    }
+    if confidence is not None:
+        answers[signal]["confidence"] = confidence
+    bridge = MagicMock()
+    bridge.ask.return_value.answers = answers
+    verdict = PipelineGuardrail(bridge).audit_matchday_output(
+        matchday_payload=create_sample_matchday_payload(), data_root=str(tmp_path)
+    )
+    assert verdict.passed == (confidence != 0.80)
+    assert verdict.recommendation == ("flag_for_review" if verdict.passed else "emergency_halt")
+
+
 class TestPipelineGuardrail:
     """Test suite for Jev automated pipeline guardrail."""
 

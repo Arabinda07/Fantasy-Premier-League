@@ -853,6 +853,14 @@ This document tracks the phased rebuild of the Fantasy Premier League (FPL) poin
 
 ---
 
+### 29. Live sync, formation checks and delivery (29 December 2026)
+
+- Production returned JSON for entry 9500404 and loaded the GW17 lineup. Removed the redundant frontend rewrite locally.
+- The weekly workflow published GW18 in `3a1cdd8e2e`. Its offline audit recorded Haaland as captain and 54.7591 projected points. The first daily run after `1994345ddd` was still pending verification.
+- Invalid XI formations and squad position counts halt before TypeSafe. Each TypeSafe halt signal requires at least 80% confidence. A weaker signal alone flags the result for review.
+- Vite compacts the 24 published JSON files and loads vault, market and rival comparison styles with their tabs. The vault notebook fetches `/data/historical_vault.json` through Pyodide.
+- All 416 tests passed. Checksums matched for 1,548 data files. Both GW2 attesters, OKF validation, API and frontend tests, copy checks and build passed. The build produced 57 files totaling 4,788,270 bytes with 129.49 kB of entry CSS.
+
 ## Current Status & Next Horizon
 
 All core phases, the Advanced Strategy Layer, the **Elite Enhancements Layer**, the **Matchup Intelligence Engine**, the **Live Data Pipeline Automation Engine**, the **Dixon-Coles Match Simulator**, the **Continuous Minutes Hazard Engine**, the **Risk-Adjusted CVaR & Auto-Sub Solver**, **Historical Backtesting with Chip Automation**, the **Next-Gen Frontend Cockpit with Reactive 4-Chip Projections**, the **Autonomous Gameweek Transition Orchestrator**, the **100% Native FPL Opta Data Engine**, **Phases 1–4 of the Multi-User Live Platform Rebuild**, the **FPL Dugout Rebranding & Complete 6-Surface Fan-Friendly Copy Transformation**, **Frontend Prop Alignment & Pipeline Unification**, **Promoted Clubs Calibration & Institutional UI Polish**, **Creator-Aligned Model Mechanics & Solver Optimizations**, **Intuitive Tactical Cockpit Upgrades with Automated Voice/Tone Enforcement**, **In-Season Squad Consistency & Transfer Feasibility Alignment**, **Persistent Squad Snapshot Locking & Transfer Continuity Guardrails**, the **Advanced Probabilistic Refinements M-01, M-02 & M-03 (Milestone 21)**, the **Adversarial P1 Hardening (Milestone 22)**, the **Order-Statistic Tournament Modeling for BPS M-04 (Milestone 23)**, the **Complete P2/P3 Hardening Pass (Milestone 24)**, the **Early-Season Captaincy Bayesian Confidence Calibration M-05 (Milestone 25)**, the **Expected Auto-Substitution Valuation M-06 & C11 Rate Normalization M-07 (Milestone 26)**, and the **Cross-Milestone Adversarial Review & Official FPL Scoring Alignment (Milestone 27)** are **complete, robust, and production-verified**. All planned modeling milestones M-01 through M-07 are now fully completed and hardened!

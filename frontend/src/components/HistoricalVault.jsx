@@ -1,3 +1,4 @@
+import '../styles/vault.css';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Dialog, ChoiceGroup, Choice } from './Controls';
 import {

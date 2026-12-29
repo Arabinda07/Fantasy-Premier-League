@@ -3,6 +3,7 @@
 Utilizes TypeSafe AI System One (Jev) to audit automated matchday pipeline outputs,
 squad recommendations, and transfer plans against data corruption and solver anomalies.
 """
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
@@ -168,6 +169,15 @@ class PipelineGuardrail:
         if len(starters) != 11:
             outlier_flags.append(f"Invalid starting XI count: {len(starters)} players (expected 11)")
 
+        xi = Counter(p.get("position") for p in starters)
+        squad = xi + Counter(p.get("position") for p in bench)
+        if squad != {"GK": 2, "DEF": 5, "MID": 5, "FWD": 3}:
+            outlier_flags.append(f"Invalid squad quotas: {dict(squad)}")
+        # The squad quotas also bound the maximum outfield counts.
+        if xi["GK"] != 1 or xi["DEF"] < 3 or xi["MID"] < 2 or xi["FWD"] < 1:
+            outlier_flags.append(f"Invalid starting XI formation: {dict(xi)}")
+        structural_failure = bool(outlier_flags)
+
         # Captain validity
         if not captain and len(starters) > 0:
             outlier_flags.append("No captain designated for starting XI")
@@ -186,7 +196,7 @@ class PipelineGuardrail:
                 outlier_flags.append(f"Extreme single player projection: {pname} projected for {pxp:.1f} xP")
 
         # Immediate deterministic abort if critical structure is broken
-        if any("Invalid squad size" in f or "Invalid starting XI" in f for f in outlier_flags):
+        if structural_failure:
             verdict = GuardrailVerdict(
                 passed=False,
                 severity_score=3.0,
@@ -257,16 +267,21 @@ class PipelineGuardrail:
         anomaly = str((ans.get("anomaly_type") or {}).get("choice", "clean"))
         rec = str((ans.get("recommendation") or {}).get("choice", "proceed"))
 
-        # Calibrated Hysteresis Decision Logic:
-        # Severity >= 2.0 indicates suspicious anomaly; abort_prob >= 0.60 indicates significant doubt.
-        should_abort = (abort_prob >= 0.60) or (severity >= 2.0) or (rec == "emergency_halt")
-        passed = not should_abort
+        signals = {
+            "pipeline_severity_score": severity >= 2.0,
+            "abort_execution": abort_prob >= 0.60,
+            "recommendation": rec == "emergency_halt",
+        }
+        confidence = {key: (ans.get(key) or {}).get("confidence") for key in signals if signals[key]}
+        passed = not any(type(c) in (int, float) and 0.80 <= c <= 1 for c in confidence.values())
 
         if not passed:
+            rec = "emergency_halt"
             msg = f"Guardrail Halt: {anomaly} (Severity: {severity:.2f}, Abort Prob: {abort_prob:.0%})"
             if outlier_flags:
                 msg += f" — {'; '.join(outlier_flags)}"
-        elif severity >= 1.5 or rec == "flag_for_review":
+        elif confidence or severity >= 1.5 or rec == "flag_for_review":
+            rec = "flag_for_review"
             msg = f"Guardrail Warning: {anomaly} (Severity: {severity:.2f}, Abort Prob: {abort_prob:.0%})"
         else:
             msg = f"Guardrail Passed: Squad verified healthy (Severity: {severity:.2f}, Abort Prob: {abort_prob:.0%})"
@@ -283,6 +298,7 @@ class PipelineGuardrail:
                 "starting_xp": starting_xp,
                 "captain": captain,
                 "action_summary": action_summary,
+                "halt_signal_confidence": confidence,
                 "outlier_flags": outlier_flags,
             },
         )

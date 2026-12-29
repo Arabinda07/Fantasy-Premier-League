@@ -1,4 +1,6 @@
 import react from '@vitejs/plugin-react'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 
 const apiMiddleware = async (req, res, next) => {
@@ -44,7 +46,18 @@ function apiDevServerPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), apiDevServerPlugin()],
+  plugins: [react(), apiDevServerPlugin(), {
+    name: 'compact-published-data',
+    apply: 'build',
+    writeBundle({ dir }) {
+      const data = join(dir, 'data');
+      for (const file of readdirSync(data)) {
+        if (!file.endsWith('.json')) continue;
+        const path = join(data, file);
+        writeFileSync(path, JSON.stringify(JSON.parse(readFileSync(path, 'utf8'))));
+      }
+    },
+  }],
   base: '/',
   build: {
     rolldownOptions: {

@@ -1,3 +1,4 @@
+import '../styles/rivals.css';
 import React, { useState, useMemo } from 'react';
 import { ChoiceGroup, Choice } from './Controls';
 import TelemetryPopover from './TelemetryPopover.jsx';

@@ -1,3 +1,4 @@
+import '../styles/market.css';
 import React, { useMemo } from 'react';
 import { TrendUp, TrendDown } from '@phosphor-icons/react';
 import CollapsibleSection from './CollapsibleSection';

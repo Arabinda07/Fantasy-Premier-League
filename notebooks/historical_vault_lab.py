@@ -6,9 +6,8 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import json
     import marimo as mo
-    return json, mo
+    return (mo,)
 
 
 @app.cell
@@ -26,13 +25,12 @@ def _(mo):
 
 
 @app.cell
-def _(json):
-    # Embedded compact historical dataset for instantaneous client-side execution
-    import urllib.request
-
+async def _():
     try:
-        req = urllib.request.urlopen("/src/data/historical_vault.json")
-        vault_data = json.loads(req.read().decode("utf-8"))
+        from pyodide.http import pyfetch
+        _response = await pyfetch("/data/historical_vault.json")
+        _response.raise_for_status()
+        vault_data = await _response.json()
     except Exception:
         # Fallback inline minimal dataset if accessed outside Vite root
         vault_data = {
@@ -48,7 +46,7 @@ def _(json):
                 {"season": "2016-17", "total_goals": 1029, "top_scorer_name": "Kane", "top_scorer_goals": 29, "top_points_name": "Sánchez", "top_points": 264}
             ]
         }
-    return req, vault_data
+    return (vault_data,)
 
 
 @app.cell
