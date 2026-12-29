@@ -6,27 +6,11 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-11-19T14:52:17.814286+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] N.Jackson | [OUT] Calvert-Lewin [Squad holds £5.2M in trapped bench capital (Gibbs-White, Calvert-Lewin). Pruning via 2 FTs yields +5.6 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).] | [!] Nightly Price Risk: Calvert-Lewin (-138,335) (Execute before 01:15 GMT to protect value)",
-      "outlier_flags": []
-    },
-    "gameweek": 11
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-11-20T14:33:30.630550+00:00",
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] N.Jackson | [OUT] Calvert-Lewin [Squad holds £5.2M in trapped bench capital (Gibbs-White, Calvert-Lewin). Pruning via 2 FTs yields +5.6 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).] | [!] Nightly Price Risk: Mbeumo (-125,257), Calvert-Lewin (-167,258) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] N.Jackson | [OUT] Calvert-Lewin [Squad holds \u00a35.2M in trapped bench capital (Gibbs-White, Calvert-Lewin). Pruning via 2 FTs yields +5.6 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).] | [!] Nightly Price Risk: Mbeumo (-125,257), Calvert-Lewin (-167,258) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 11
@@ -42,7 +26,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] N.Jackson | [OUT] Calvert-Lewin [Squad holds £5.2M in trapped bench capital (Gibbs-White, Calvert-Lewin). Pruning via 2 FTs yields +5.6 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).] | [!] Nightly Price Risk: Mbeumo (-151,291), Calvert-Lewin (-193,374) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] N.Jackson | [OUT] Calvert-Lewin [Squad holds \u00a35.2M in trapped bench capital (Gibbs-White, Calvert-Lewin). Pruning via 2 FTs yields +5.6 pts into starters without burning Wildcard (Option Hurdle: 16.5 pts).] | [!] Nightly Price Risk: Mbeumo (-151,291), Calvert-Lewin (-193,374) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 11
@@ -58,7 +42,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £12.7M in trapped bench capital (Evanilson, Calvert-Lewin). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a312.7M in trapped bench capital (Evanilson, Calvert-Lewin). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -74,7 +58,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £11.0M in trapped bench capital (Palmer, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a311.0M in trapped bench capital (Palmer, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -90,7 +74,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £10.9M in trapped bench capital (Palmer, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Cherki (-148,150) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a310.9M in trapped bench capital (Palmer, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Cherki (-148,150) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -106,7 +90,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £7.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-190,233), Cherki (-190,555) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a37.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-190,233), Cherki (-190,555) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -122,7 +106,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £7.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-196,293), Cherki (-194,468) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a37.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-196,293), Cherki (-194,468) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -138,7 +122,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £7.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-239,207), Cherki (-218,542) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a37.0M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-239,207), Cherki (-218,542) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -154,7 +138,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £6.9M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-293,353), Palmer (-123,445), Cherki (-257,795) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a36.9M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-293,353), Palmer (-123,445), Cherki (-257,795) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -170,7 +154,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds £6.9M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-479,046), Mbeumo (-112,905), Palmer (-226,300), Cherki (-413,094) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a36.9M in trapped bench capital (Calafiori, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Raya (-479,046), Mbeumo (-112,905), Palmer (-226,300), Cherki (-413,094) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 12
@@ -186,7 +170,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds £6.6M in trapped bench capital (Mbeumo, De Cuyper). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds \u00a36.6M in trapped bench capital (Mbeumo, De Cuyper). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 13
@@ -202,7 +186,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds £6.6M in trapped bench capital (Mbeumo, De Cuyper). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds \u00a36.6M in trapped bench capital (Mbeumo, De Cuyper). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 13
@@ -218,7 +202,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds £8.0M in trapped bench capital (Mbeumo, Calafiori). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds \u00a38.0M in trapped bench capital (Mbeumo, Calafiori). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 13
@@ -234,7 +218,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds £4.7M in trapped bench capital (Calafiori, Raya). Pruning via 2 FTs yields +5.1 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).] | [!] Nightly Price Risk: Mbeumo (-151,366), Palmer (-139,916), Cherki (-175,738) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Mbeumo [Squad holds \u00a34.7M in trapped bench capital (Calafiori, Raya). Pruning via 2 FTs yields +5.1 pts into starters without burning Wildcard (Option Hurdle: 13.7 pts).] | [!] Nightly Price Risk: Mbeumo (-151,366), Palmer (-139,916), Cherki (-175,738) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 13
@@ -250,7 +234,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 14
@@ -266,7 +250,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.9M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.9M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 14
@@ -282,7 +266,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.8M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).]",
       "outlier_flags": []
     },
     "gameweek": 14
@@ -298,7 +282,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.7M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).] | [!] Nightly Price Risk: Cherki (-185,742), Calafiori (-161,840) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.7M in trapped bench capital (Gibbs-White, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).] | [!] Nightly Price Risk: Cherki (-185,742), Calafiori (-161,840) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 14
@@ -314,7 +298,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds £9.9M in trapped bench capital (Gabriel, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).] | [!] Nightly Price Risk: Calafiori (-261,335), Cherki (-298,480) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Cherki [Squad holds \u00a39.9M in trapped bench capital (Gabriel, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 12.2 pts).] | [!] Nightly Price Risk: Calafiori (-261,335), Cherki (-298,480) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 14
@@ -330,7 +314,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds £6.0M in trapped bench capital (Barry, Calvert-Lewin). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds \u00a36.0M in trapped bench capital (Barry, Calvert-Lewin). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -346,7 +330,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds £6.8M in trapped bench capital (Tavernier, Barry). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds \u00a36.8M in trapped bench capital (Tavernier, Barry). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -362,7 +346,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds £6.8M in trapped bench capital (Barry, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Schade [Squad holds \u00a36.8M in trapped bench capital (Barry, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).]",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -378,7 +362,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £5.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-112,473) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a35.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-112,473) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -394,7 +378,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £5.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-114,194) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a35.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-114,194) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -410,7 +394,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £5.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-127,240) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a35.6M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.1 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-127,240) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -426,7 +410,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £5.5M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.0 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-143,177) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a35.5M in trapped bench capital (Tavernier, Schade). Pruning via 2 FTs yields +6.0 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Cherki (-143,177) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -442,7 +426,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £9.2M in trapped bench capital (Gabriel, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Tavernier (-131,929), Cherki (-190,181), Calafiori (-139,410) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a39.2M in trapped bench capital (Gabriel, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Tavernier (-131,929), Cherki (-190,181), Calafiori (-139,410) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -458,7 +442,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Cherki [Squad holds £9.2M in trapped bench capital (Gabriel, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Tavernier (-160,858), Cherki (-208,586), Calafiori (-154,157) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Cherki [Squad holds \u00a39.2M in trapped bench capital (Gabriel, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 10.5 pts).] | [!] Nightly Price Risk: Tavernier (-160,858), Cherki (-208,586), Calafiori (-154,157) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 15
@@ -474,7 +458,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Barnes [Squad holds £4.4M in trapped bench capital (Rudoni, Schade). Pruning via 2 FTs yields +4.8 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Carvalho | [OUT] Barnes [Squad holds \u00a34.4M in trapped bench capital (Rudoni, Schade). Pruning via 2 FTs yields +4.8 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -490,7 +474,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £3.7M in trapped bench capital (Schade, Barnes). Pruning via 2 FTs yields +4.0 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a33.7M in trapped bench capital (Schade, Barnes). Pruning via 2 FTs yields +4.0 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -506,7 +490,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £3.6M in trapped bench capital (Schade, Barnes). Pruning via 2 FTs yields +3.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a33.6M in trapped bench capital (Schade, Barnes). Pruning via 2 FTs yields +3.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -522,7 +506,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-140,199) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-140,199) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -538,7 +522,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-142,336) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-142,336) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -554,7 +538,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-168,037) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-168,037) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -570,7 +554,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Groß | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-201,304) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Gro\u00df | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-201,304) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -586,7 +570,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-274,921) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-274,921) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -602,7 +586,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-338,180), Schade (-91,996) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Van Hecke (-338,180), Schade (-91,996) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -618,7 +602,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds £2.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Barnes (-171,889), Van Hecke (-444,515), Schade (-114,276) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Belloumi | [OUT] Barnes [Squad holds \u00a32.7M in trapped bench capital (Schade, Calafiori). Pruning via 2 FTs yields +2.9 pts into starters without burning Wildcard (Option Hurdle: 8.7 pts).] | [!] Nightly Price Risk: Barnes (-171,889), Van Hecke (-444,515), Schade (-114,276) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 16
@@ -634,7 +618,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds £6.8M in trapped bench capital (Barnes, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds \u00a36.8M in trapped bench capital (Barnes, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -650,7 +634,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds £6.0M in trapped bench capital (Calafiori, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Calvert-Lewin [Squad holds \u00a36.0M in trapped bench capital (Calafiori, Tavernier). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).]",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -666,7 +650,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-134,550), Tavernier (-221,828) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-134,550), Tavernier (-221,828) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -682,7 +666,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-140,038), Tavernier (-232,165) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-140,038), Tavernier (-232,165) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -698,7 +682,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-172,490), Tavernier (-297,005) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-172,490), Tavernier (-297,005) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -714,7 +698,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-200,101), Tavernier (-353,739) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Calafiori (-200,101), Tavernier (-353,739) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -730,7 +714,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Gibbs-White (-112,234), Calafiori (-233,000), Tavernier (-426,770) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Gibbs-White (-112,234), Calafiori (-233,000), Tavernier (-426,770) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -746,7 +730,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds £7.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Gibbs-White (-126,644), Calafiori (-259,555), Tavernier (-487,748) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Thiago | [OUT] Barry [Squad holds \u00a37.6M in trapped bench capital (Tavernier, Gabriel). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 6.7 pts).] | [!] Nightly Price Risk: Gibbs-White (-126,644), Calafiori (-259,555), Tavernier (-487,748) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 17
@@ -762,7 +746,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Hume | [OUT] Gabriel [Squad holds £1.9M in trapped bench capital (Calafiori, Rudoni). Pruning via 2 FTs yields +2.1 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Hume | [OUT] Gabriel [Squad holds \u00a31.9M in trapped bench capital (Calafiori, Rudoni). Pruning via 2 FTs yields +2.1 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).]",
       "outlier_flags": []
     },
     "gameweek": 18
@@ -778,7 +762,7 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Rudoni [Squad holds £1.8M in trapped bench capital (Calafiori, Rudoni). Pruning via 2 FTs yields +2.0 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).]",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Rudoni [Squad holds \u00a31.8M in trapped bench capital (Calafiori, Rudoni). Pruning via 2 FTs yields +2.0 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).]",
       "outlier_flags": []
     },
     "gameweek": 18
@@ -794,7 +778,23 @@
     "details": {
       "starting_xp": 0.0,
       "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Rudoni [Squad holds £1.9M in trapped bench capital (Van Hecke, Calafiori). Pruning via 2 FTs yields +2.1 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).] | [!] Nightly Price Risk: Barry (-111,166), Tavernier (-169,303) (Execute before 01:15 GMT to protect value)",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Rudoni [Squad holds \u00a31.9M in trapped bench capital (Van Hecke, Calafiori). Pruning via 2 FTs yields +2.1 pts into starters without burning Wildcard (Option Hurdle: 4.3 pts).] | [!] Nightly Price Risk: Barry (-111,166), Tavernier (-169,303) (Execute before 01:15 GMT to protect value)",
+      "outlier_flags": []
+    },
+    "gameweek": 18
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2026-12-29T12:02:37.931227+00:00",
+    "details": {
+      "starting_xp": 54.7591,
+      "captain": "Haaland",
+      "action_summary": "EXECUTE TRANSFERS WITH HIT (-4 pts): [IN] Jo\u00e3o Pedro, Hume | [OUT] Barry, Calafiori | [!] Nightly Price Risk: Calafiori (-212,781), Gibbs-White (-146,901), Barry (-163,857), Tavernier (-271,538) (Execute before 01:15 GMT to protect value)",
       "outlier_flags": []
     },
     "gameweek": 18

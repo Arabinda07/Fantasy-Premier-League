@@ -1,6 +1,6 @@
 {
   "evaluated_gw": 17,
-  "evaluated_at": "2026-12-28T15:00:52.693002+00:00",
+  "evaluated_at": "2026-12-29T12:00:43.594865+00:00",
   "season": "2026-27",
   "total_players": 686,
   "active_players": 472,
@@ -63,7 +63,7 @@
       "reason": "High conversion or unexpected haul"
     },
     {
-      "player": "João Pedro",
+      "player": "Jo\u00e3o Pedro",
       "team": "Chelsea",
       "pos": "ASSET",
       "pred": 4.26,
