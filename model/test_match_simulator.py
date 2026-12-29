@@ -177,12 +177,12 @@ class TestMonteCarloSimulation:
         gvardiol_dist = next(d for d in dists if d.web_name == 'Gvardiol')
         assert 0.30 <= gvardiol_dist.expected_clean_sheet <= 0.60
 
-    def test_simulate_gameweek_fixtures_execution(self):
+    def test_simulate_gameweek_fixtures_execution(self, season_data: str) -> None:
         results = simulate_gameweek_fixtures(
             season='2026-27',
             gw=1,
             n_sims=500,
-            data_root='data',
+            data_root=season_data,
             save_csv=False,
         )
         assert 'match_metrics' in results

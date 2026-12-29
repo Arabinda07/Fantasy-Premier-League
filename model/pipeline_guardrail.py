@@ -94,8 +94,8 @@ def record_guardrail_verdict(
     if len(history) > 50:
         history = history[-50:]
 
-    with open(fpath, 'w', encoding='utf-8') as f:
-        json.dump(history, f, indent=2, ensure_ascii=False)
+    from model.file_utils import atomic_write_json
+    atomic_write_json(fpath, history)
     return fpath
 
 
@@ -125,22 +125,13 @@ class PipelineGuardrail:
         """
         now_ts = datetime.now(timezone.utc).isoformat()
 
-        # If payload not passed, attempt to load from current_squad.json or gw{gw}_matchday.json
-        if not matchday_payload:
-            matchday_path = os.path.join(data_root, season, f'gw{gw}_matchday.json')
-            squad_path = os.path.join(data_root, season, 'current_squad.json')
-            if os.path.exists(matchday_path):
-                try:
-                    with open(matchday_path, 'r', encoding='utf-8') as f:
-                        matchday_payload = json.load(f)
-                except Exception:
-                    pass
-            elif os.path.exists(squad_path):
-                try:
-                    with open(squad_path, 'r', encoding='utf-8') as f:
-                        matchday_payload = json.load(f)
-                except Exception:
-                    pass
+        if matchday_payload is None:
+            matchday_path = os.path.join(data_root, season, f'fpl_matchday_live_gw{gw}.json')
+            try:
+                with open(matchday_path, encoding='utf-8') as f:
+                    matchday_payload = json.load(f)
+            except (OSError, ValueError):
+                matchday_payload = None
 
         if not matchday_payload:
             verdict = GuardrailVerdict(
@@ -149,7 +140,7 @@ class PipelineGuardrail:
                 abort_probability=1.0,
                 anomaly_type="data_corruption",
                 recommendation="emergency_halt",
-                message="No matchday payload or squad snapshot found on disk to audit.",
+                message="No matchday payload found on disk to audit.",
                 timestamp=now_ts,
                 details={"error": "missing_payload"},
             )
@@ -159,8 +150,8 @@ class PipelineGuardrail:
         # -------------------------------------------------------------------
         # 1. Deterministic Structural Invariant Checks
         # -------------------------------------------------------------------
-        starters = matchday_payload.get('recommended_starters') or matchday_payload.get('starters') or []
-        bench = matchday_payload.get('recommended_bench') or matchday_payload.get('bench') or []
+        starters = matchday_payload.get('recommended_starters', matchday_payload.get('starters')) or []
+        bench = matchday_payload.get('recommended_bench', matchday_payload.get('bench')) or []
         captain = matchday_payload.get('captain')
         starting_xp = float(matchday_payload.get('recommended_starting_xp', matchday_payload.get('starting_xp', 0.0)))
         total_xp = float(matchday_payload.get('recommended_total_xp', matchday_payload.get('total_xp', 0.0)))
@@ -170,11 +161,11 @@ class PipelineGuardrail:
         outlier_flags: List[str] = []
 
         # Squad size check
-        if total_players != 15 and total_players != 0:
+        if total_players != 15:
             outlier_flags.append(f"Invalid squad size: {total_players} players (expected 15)")
 
         # Starting XI count check
-        if len(starters) != 11 and len(starters) != 0:
+        if len(starters) != 11:
             outlier_flags.append(f"Invalid starting XI count: {len(starters)} players (expected 11)")
 
         # Captain validity

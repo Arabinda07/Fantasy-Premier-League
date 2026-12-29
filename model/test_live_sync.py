@@ -2,7 +2,6 @@
 import json
 import os
 from unittest.mock import patch, MagicMock
-import pytest
 
 from model.live_sync import (
     load_element_to_code_map,
@@ -21,50 +20,6 @@ from model.live_manager import manage_gameweek
 class TestLiveSyncUnit:
     """Test unit functionality of live FPL API parsers and transformers."""
 
-    @pytest.fixture(autouse=True)
-    def clean_env(self):
-        squad_path = os.path.join('data', '2026-27', 'current_squad.json')
-        actual_path = os.path.join('data', '2026-27', 'actual_squad.json')
-        orig_current = None
-        orig_actual = None
-        if os.path.exists(squad_path):
-            with open(squad_path, 'r', encoding='utf-8', newline='') as f:
-                orig_current = f.read()
-        if os.path.exists(actual_path):
-            with open(actual_path, 'r', encoding='utf-8', newline='') as f:
-                orig_actual = f.read()
-        try:
-            yield
-        finally:
-            if orig_current is not None:
-                with open(squad_path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(orig_current)
-            elif os.path.exists(squad_path):
-                os.remove(squad_path)
-
-            if orig_actual is not None:
-                with open(actual_path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(orig_actual)
-            elif os.path.exists(actual_path):
-                os.remove(actual_path)
-
-            for tid in (77777, 88888, 99999):
-                for suffix in ('', '_actual'):
-                    tpath = os.path.join('data', '2026-27', f'manager_squad_{tid}{suffix}.json')
-                    if os.path.exists(tpath):
-                        try:
-                            os.remove(tpath)
-                        except Exception:
-                            pass
-            for extra in ('recommended_squad_gw1.json',):
-                epath = os.path.join('data', '2026-27', extra)
-                if os.path.exists(epath):
-                    try:
-                        os.remove(epath)
-                    except Exception:
-                        pass
-
-
     def test_element_to_code_mapping(self):
         elem_to_code = load_element_to_code_map(season='2026-27', data_root='data')
         assert isinstance(elem_to_code, dict)
@@ -75,7 +30,7 @@ class TestLiveSyncUnit:
         code_to_elem = load_code_to_element_map(season='2026-27', data_root='data')
         assert code_to_elem.get(154561) == 1
 
-    def test_fetch_fpl_entry_summary_mock(self):
+    def test_fetch_fpl_entry_summary_mock(self, season_data):
         mock_resp = MagicMock()
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
@@ -92,13 +47,13 @@ class TestLiveSyncUnit:
         }
 
         with patch('requests.get', return_value=mock_resp):
-            data = fetch_fpl_entry_summary(entry_id=99999, use_cache=False)
+            data = fetch_fpl_entry_summary(entry_id=99999, data_root=season_data, use_cache=False)
             assert data['id'] == 99999
             assert data['player_first_name'] == 'Magnus'
             assert data['summary_overall_rank'] == 42
             assert data['last_deadline_bank'] == 15
 
-    def test_fetch_fpl_entry_picks_mock(self):
+    def test_fetch_fpl_entry_picks_mock(self, season_data):
         mock_picks = [
             {'element': 1, 'position': 1, 'multiplier': 1, 'is_captain': False, 'is_vice_captain': False, 'selling_price': 60, 'purchase_price': 55},
             {'element': 4, 'position': 2, 'multiplier': 1, 'is_captain': False, 'is_vice_captain': False, 'selling_price': 80, 'purchase_price': 80},
@@ -114,7 +69,7 @@ class TestLiveSyncUnit:
         }
 
         with patch('requests.get', return_value=mock_resp):
-            data = fetch_fpl_entry_picks(entry_id=99999, gw=1, use_cache=False)
+            data = fetch_fpl_entry_picks(entry_id=99999, gw=1, data_root=season_data, use_cache=False)
             assert data['active_chip'] == '3xc'
             assert len(data['picks']) == 4
             assert data['picks'][2]['is_captain'] is True
@@ -141,7 +96,7 @@ class TestLiveSyncUnit:
         ]
         assert calculate_available_free_transfers({}, history_hits, current_gw=3) == 1
 
-    def test_fetch_fpl_league_standings_mock(self):
+    def test_fetch_fpl_league_standings_mock(self, season_data):
         mock_resp = MagicMock()
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
@@ -154,11 +109,11 @@ class TestLiveSyncUnit:
             }
         }
         with patch('requests.get', return_value=mock_resp):
-            data = fetch_fpl_league_standings(league_id=1234, use_cache=False)
+            data = fetch_fpl_league_standings(league_id=1234, data_root=season_data, use_cache=False)
             assert data['league']['name'] == 'Alpha Mini League'
             assert len(data['standings']['results']) == 2
 
-    def test_sync_manager_profile_end_to_end_mock(self):
+    def test_sync_manager_profile_end_to_end_mock(self, season_data):
         # Mock summary, picks, transfers, standings
         mock_summary = {
             'id': 77777,
@@ -192,7 +147,7 @@ class TestLiveSyncUnit:
                 gw=2,
                 league_id=None,
                 season='2026-27',
-                data_root='data',
+                data_root=season_data,
                 use_cache=False,
             )
 
@@ -206,7 +161,7 @@ class TestLiveSyncUnit:
             assert len(profile.starter_codes) == 11
             assert len(profile.bench_codes) == 4
 
-    def test_live_manager_integration_with_team_id(self):
+    def test_live_manager_integration_with_team_id(self, season_data):
         mock_summary = {
             'id': 88888,
             'player_first_name': 'Cole',
@@ -239,7 +194,7 @@ class TestLiveSyncUnit:
                 gw=1,
                 team_id=88888,
                 horizon=1,
-                data_root='data',
+                data_root=season_data,
                 export_excel=False,
                 export_json=False,
             )
@@ -249,9 +204,9 @@ class TestLiveSyncUnit:
             assert res['live_profile'].entry_id == 88888
             assert res['live_profile'].manager_name == 'Cole Palmer'
 
-    def test_mock_sync_does_not_mutate_authoritative_actual_squad(self):
+    def test_mock_sync_does_not_mutate_authoritative_actual_squad(self, season_data):
         """Regression test: syncing mock team IDs must never mutate real actual_squad.json ground truth."""
-        actual_path = os.path.join('data', '2026-27', 'actual_squad.json')
+        actual_path = os.path.join(season_data, '2026-27', 'actual_squad.json')
         assert os.path.exists(actual_path), "Pre-condition: actual_squad.json must exist"
 
         with open(actual_path, 'r', encoding='utf-8') as f:
@@ -289,7 +244,7 @@ class TestLiveSyncUnit:
                 entry_id=77777,
                 gw=2,
                 season='2026-27',
-                data_root='data',
+                data_root=season_data,
                 use_cache=False,
             )
             assert profile.entry_id == 77777

@@ -219,6 +219,7 @@ class TestFixtureLoadingAndDoubleGameweeks:
         assert 'expected_points' in df.columns
         assert 'p_start' in df.columns
 
-        # Verify active starters have positive xP
-        active_starters = df[df['season_minutes'] > 1000]
+        # Verify available starters have positive xP (injured and suspended players get 0)
+        active_starters = df[(df['season_minutes'] > 1000) & df['status'].isin(['a', 'd'])]
+        assert not active_starters.empty
         assert (active_starters['expected_points'] > 0).all()

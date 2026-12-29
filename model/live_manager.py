@@ -211,8 +211,8 @@ def manage_gameweek(
                 ]
                 if data_root == 'data':
                     prev_paths.extend([
-                        os.path.join('frontend', 'src', 'data', f'live_matchday_gw{prior_gw}.json'),
-                        os.path.join('frontend', 'src', 'data', 'live_matchday_gw1.json'),
+                        os.path.join('frontend', 'public', 'data', f'live_matchday_gw{prior_gw}.json'),
+                        os.path.join('frontend', 'public', 'data', 'live_matchday_gw1.json'),
                     ])
                 for p in prev_paths:
                     if p and os.path.exists(p):
@@ -539,7 +539,8 @@ def manage_gameweek(
             output_path=out_excel,
         )
 
-    if export_json and active_sq:
+    payload = None
+    if active_sq:
         out_json = os.path.join(season_dir, f"fpl_matchday_live_gw{gw}.json")
         pred_lookup = {
             int(r.get('player_code')): r
@@ -696,40 +697,14 @@ def manage_gameweek(
                 for p in multi_sol.gw_plans
             ],
         }
-        # F-10 fix: Atomic writes using tempfile + os.replace to prevent partial reads
-        import tempfile
-        def _atomic_json_write(filepath: str, data: dict) -> None:
-            """Write JSON atomically: write to temp file, then rename into place."""
-            dir_name = os.path.dirname(filepath)
-            fd, tmp_path = tempfile.mkstemp(suffix='.json.tmp', dir=dir_name)
-            try:
-                with os.fdopen(fd, 'w') as tmp_f:
-                    json.dump(data, tmp_f, indent=2)
-                os.replace(tmp_path, filepath)
-            except Exception:
-                # Clean up temp file on error
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-                raise
-
-        _atomic_json_write(out_json, payload)
-
-        # Also sync to frontend/src/data if present
-        frontend_data_dir = os.path.join('frontend', 'src', 'data')
-        if os.path.exists(frontend_data_dir):
-            frontend_json = os.path.join(frontend_data_dir, f'live_matchday_gw{gw}.json')
-            _atomic_json_write(frontend_json, payload)
-
-        # Automatically enrich payload with Dixon-Coles and 4-chip strategic simulations
-        try:
-            from model.enrich_frontend_data import enrich_matchday_json
-            enrich_matchday_json(gw=gw, season=season, data_root=data_root)
-        except Exception as e:
-            print(f"[!] Warning: Automated matchday enrichment encountered an error ({e}).")
+        if export_json:
+            from model.file_utils import atomic_write_json
+            atomic_write_json(out_json, payload)
 
     return {
         'action_summary': action_summary,
         'live_profile': live_profile,
+        'matchday_payload': payload,
         'squad_solution': active_sq,
         'multi_horizon_solution': multi_sol,
         'chip_plan': chip_plan,
@@ -777,6 +752,9 @@ def main():
         data_root=args.data_root,
         force_new_squad=args.force_new_squad,
     )
+    from model.enrich_frontend_data import enrich_matchday_json
+    if not enrich_matchday_json(gw=args.gw, season=args.season, data_root=args.data_root, audited=False):
+        sys.exit(1)
 
 
 if __name__ == '__main__':

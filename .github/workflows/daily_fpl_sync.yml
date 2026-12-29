@@ -23,6 +23,10 @@ on:
           - full
           - solver_only
 
+concurrency:
+  group: fpl-data-commit
+  cancel-in-progress: false
+
 permissions:
   contents: write
   issues: write
@@ -50,32 +54,21 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run FPL Live Pipeline (auto-throttles during international breaks)
+        env:
+          GAMEWEEK: ${{ github.event.inputs.gameweek }}
+          MODE: ${{ github.event.inputs.mode || 'sync' }}
         run: |
-          GW_ARG=""
-          if [ -n "${{ github.event.inputs.gameweek }}" ]; then
-            GW_ARG="--gw ${{ github.event.inputs.gameweek }}"
+          args=()
+          if [ -n "$GAMEWEEK" ]; then
+            args+=(--gw "$GAMEWEEK")
           fi
-
-          MODE="${{ github.event.inputs.mode || 'sync' }}"
-          python -m model.pipeline_automation --season 2026-27 --mode "$MODE" --team-id 9500404 --league-id 1305495 $GW_ARG
-
-      - name: Enrich Frontend Player Costs & Seasonal IDs
-        run: |
-          python scripts/enrich_player_costs.py 2026-27
-
-      - name: Enrich Frontend Cockpit Payloads
-        run: |
-          GW_ARG=""
-          if [ -n "${{ github.event.inputs.gameweek }}" ]; then
-            GW_ARG="--gw ${{ github.event.inputs.gameweek }}"
-          fi
-          python -m model.enrich_frontend_data $GW_ARG || true
+          python -m model.pipeline_automation --season 2026-27 --mode "$MODE" --team-id 9500404 --league-id 1305495 "${args[@]}"
 
       - name: Commit & Push Live Matchday Reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ frontend/src/data/
+          git add data/ frontend/public/data/
 
           # Check if there are changes to commit
           if git diff --staged --quiet; then
@@ -83,6 +76,7 @@ jobs:
           else
             TODAY=$(date -u +"%Y-%m-%d")
             git commit -m "Automated Daily FPL Sync & Predictions Refresh ($TODAY) [skip ci]"
+            git pull --rebase --autostash origin master
             git push origin HEAD:master
           fi
 

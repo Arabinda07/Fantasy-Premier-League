@@ -41,7 +41,7 @@ def test_evaluate_gameweek_accuracy_synthetic(tmp_path):
     pd.DataFrame(raw_data).to_csv(season_dir / 'players_raw.csv', index=False)
 
     # 3. Evaluate accuracy
-    report = evaluate_gameweek_accuracy(season=season, gw=1, data_root=str(tmp_path / 'data'), save_log=True)
+    report = evaluate_gameweek_accuracy(season=season, gw=1, data_root=str(tmp_path / 'data'), save_log=True, export_frontend=False)
 
     assert report is not None
     assert isinstance(report, GameweekAccuracyReport)

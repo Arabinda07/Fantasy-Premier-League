@@ -1,7 +1,8 @@
 """Unit tests for the Native FPL Opta Dataset Builder (model/build_dataset.py)."""
 import os
+import shutil
+from pathlib import Path
 import pandas as pd
-import pytest
 
 from model.build_dataset import (
     build_dataset,
@@ -58,11 +59,17 @@ class TestBuildDatasetNative:
         assert isinstance(gw, int)
         assert 1 <= gw <= 38
 
-    def test_build_dataset_offline_creates_model_dataset(self):
+    def test_build_dataset_offline_creates_model_dataset(self, season_data: str) -> None:
+        # GW1 has no completed fixtures, so rolling form uses the prior season.
+        for name in ('players_raw.csv', 'gws/merged_gw.csv', 'teams.csv'):
+            target = Path(season_data) / '2025-26' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(Path(DATA_ROOT) / '2025-26' / name, target)
+        (Path(season_data) / SEASON / 'model_dataset.csv').unlink(missing_ok=True)
         df = build_dataset(
             season=SEASON,
             gw=1,
-            data_root=DATA_ROOT,
+            data_root=season_data,
             skip_scrape=True,
         )
         assert isinstance(df, pd.DataFrame)
@@ -92,8 +99,7 @@ class TestBuildDatasetNative:
         assert 'fbref_starts' in df.columns
         assert 'fbref_subs' in df.columns
 
-    def test_build_dataset_persists_csv_file(self):
-        out_csv = os.path.join(DATA_ROOT, SEASON, 'model_dataset.csv')
+        out_csv = os.path.join(season_data, SEASON, 'model_dataset.csv')
         assert os.path.exists(out_csv)
         file_df = pd.read_csv(out_csv, encoding='utf-8')
         assert len(file_df) >= 600

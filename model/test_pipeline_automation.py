@@ -2,7 +2,6 @@
 import os
 import sys
 import tempfile
-import shutil
 from unittest.mock import patch
 import pytest
 import pandas as pd
@@ -15,11 +14,7 @@ if REPO_ROOT not in sys.path:
 from model.pipeline_automation import (
     detect_active_gameweek,
     detect_international_break,
-    sync_api_data,
     record_price_snapshot,
-    rebuild_dataset,
-    generate_predictions,
-    run_live_solver,
     run_live_pipeline,
     PipelineResult,
     StageResult,
@@ -61,25 +56,25 @@ class TestDetectActiveGameweek:
 class TestPriceSnapshotAndVelocity:
     """Verify daily price velocity snapshotting and alert generation."""
 
-    def test_price_snapshot_creates_file(self):
+    def test_price_snapshot_creates_file(self, season_data):
         """Should create a price_history/<date>.csv file."""
-        result = record_price_snapshot(season='2026-27', data_root='data')
+        result = record_price_snapshot(season='2026-27', data_root=season_data)
         assert result.success is True
         assert 'alerts' in result.message
 
         # Verify the snapshot file was created
-        price_dir = os.path.join('data', '2026-27', 'price_history')
+        price_dir = os.path.join(season_data, '2026-27', 'price_history')
         assert os.path.isdir(price_dir)
 
         csv_files = [f for f in os.listdir(price_dir) if f.endswith('.csv')]
         assert len(csv_files) >= 1
 
-    def test_price_snapshot_content_structure(self):
+    def test_price_snapshot_content_structure(self, season_data):
         """Snapshot CSV should have required columns."""
-        result = record_price_snapshot(season='2026-27', data_root='data')
+        result = record_price_snapshot(season='2026-27', data_root=season_data)
         assert result.success
 
-        price_dir = os.path.join('data', '2026-27', 'price_history')
+        price_dir = os.path.join(season_data, '2026-27', 'price_history')
         csv_files = sorted([f for f in os.listdir(price_dir) if f.endswith('.csv')])
         latest = pd.read_csv(os.path.join(price_dir, csv_files[-1]))
 
@@ -92,9 +87,9 @@ class TestPriceSnapshotAndVelocity:
         valid_tiers = {'RISING_LOCK', 'RISING_ALERT', 'STABLE', 'FALLING_ALERT', 'FALLING_LOCK'}
         assert set(latest['trend'].unique()).issubset(valid_tiers)
 
-    def test_price_snapshot_missing_season(self):
+    def test_price_snapshot_missing_season(self, season_data):
         """Should fail gracefully for nonexistent season."""
-        result = record_price_snapshot(season='1999-00', data_root='data')
+        result = record_price_snapshot(season='1999-00', data_root=season_data)
         assert result.success is False
         assert result.error is not None
 
@@ -102,7 +97,7 @@ class TestPriceSnapshotAndVelocity:
 class TestSyncModeExecution:
     """Verify pipeline execution in sync mode with offline fallback."""
 
-    def test_offline_sync_pipeline(self):
+    def test_offline_sync_pipeline(self, season_data):
         """Full offline sync should exercise all stages with local data."""
         result = run_live_pipeline(
             season='2026-27',
@@ -111,7 +106,7 @@ class TestSyncModeExecution:
             bank=0.0,
             free_transfers=1,
             horizon=2,
-            data_root='data',
+            data_root=season_data,
             offline=True,
             export_excel=False,
             export_json=False,
@@ -125,13 +120,13 @@ class TestSyncModeExecution:
         assert len(api_stages) == 1
         assert api_stages[0].success is True
 
-    def test_sync_produces_price_snapshot(self):
+    def test_sync_produces_price_snapshot(self, season_data):
         """Sync mode should always produce a price velocity snapshot."""
         result = run_live_pipeline(
             season='2026-27',
             gw=2,
             mode='sync',
-            data_root='data',
+            data_root=season_data,
             offline=True,
             export_excel=False,
             export_json=False,
@@ -144,16 +139,17 @@ class TestSyncModeExecution:
 class TestSolverOnlyMode:
     """Verify solver_only mode skips API, dataset, and prediction stages."""
 
-    def test_solver_only_skips_early_stages(self):
+    def test_solver_only_skips_early_stages(self, season_data):
         """solver_only should not include api_sync, price_snapshot, or predictions stages."""
         result = run_live_pipeline(
             season='2026-27',
             gw=2,
             mode='solver_only',
+            offline=True,
             bank=0.0,
             free_transfers=1,
             horizon=2,
-            data_root='data',
+            data_root=season_data,
             export_excel=False,
             export_json=False,
         )
@@ -167,16 +163,17 @@ class TestSolverOnlyMode:
         assert 'predictions' not in stage_names
         assert 'live_solver' in stage_names
 
-    def test_solver_only_produces_solution(self):
+    def test_solver_only_produces_solution(self, season_data):
         """solver_only should produce a valid solver result."""
         result = run_live_pipeline(
             season='2026-27',
             gw=2,
             mode='solver_only',
+            offline=True,
             bank=0.0,
             free_transfers=1,
             horizon=2,
-            data_root='data',
+            data_root=season_data,
             export_excel=False,
             export_json=False,
         )
@@ -184,18 +181,19 @@ class TestSolverOnlyMode:
         assert len(solver_stages) == 1
         assert solver_stages[0].success is True
         assert 'xP' in solver_stages[0].message
+        assert result.success, result.stages[-1].message
 
 
 class TestErrorHandlingAndFallback:
     """Verify graceful degradation on missing data or API failures."""
 
-    def test_pipeline_with_nonexistent_season(self):
+    def test_pipeline_with_nonexistent_season(self, season_data):
         """Pipeline should handle nonexistent season data gracefully."""
         result = run_live_pipeline(
             season='1999-00',
             gw=1,
             mode='solver_only',
-            data_root='data',
+            data_root=season_data,
             offline=True,
             export_excel=False,
             export_json=False,
@@ -223,13 +221,13 @@ class TestErrorHandlingAndFallback:
         assert pr.price_alerts_count == 0
         assert pr.matchday_result is None
 
-    def test_predictions_only_mode(self):
+    def test_predictions_only_mode(self, season_data):
         """predictions_only should skip API, dataset, and solver stages."""
         result = run_live_pipeline(
             season='2026-27',
             gw=2,
             mode='predictions_only',
-            data_root='data',
+            data_root=season_data,
             offline=True,
             export_excel=False,
             export_json=False,
@@ -240,14 +238,14 @@ class TestErrorHandlingAndFallback:
         assert 'live_solver' not in stage_names
         assert 'predictions' in stage_names
 
-    def test_pipeline_break_reduced_sync(self):
+    def test_pipeline_break_reduced_sync(self, season_data):
         """During international break, sync mode only does api_sync and price_snapshot."""
         with patch('model.pipeline_automation.detect_international_break', return_value=(True, 14, '2026-10-18T11:30:00Z')):
             result = run_live_pipeline(
                 season='2026-27',
                 gw=6,
                 mode='sync',
-                data_root='data',
+                data_root=season_data,
                 offline=True,
                 export_excel=False,
                 export_json=False,
@@ -316,3 +314,15 @@ class TestDetectInternationalBreak:
             assert is_b is True
             assert d == 15
 
+
+@pytest.mark.parametrize(('stage', 'success', 'code'), [
+    ('live_solver', True, 0), ('frontend_enrichment', False, 1), ('pipeline_guardrail', False, 2),
+])
+def test_pipeline_exit_code(stage: str, success: bool, code: int) -> None:
+    from model.pipeline_automation import main
+
+    result = PipelineResult('2026-27', 2, 'sync', success, stages=[StageResult(stage, success, 0, '')])
+    with patch.object(sys, 'argv', ['pipeline']), patch('model.pipeline_automation.run_live_pipeline', return_value=result):
+        with pytest.raises(SystemExit) as exc:
+            main()
+    assert exc.value.code == code

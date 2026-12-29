@@ -214,7 +214,7 @@ class TestAdversarialTypeSafeIntegration:
         season_dir = os.path.join(temp_dir, season)
         os.makedirs(season_dir, exist_ok=True)
 
-        matchday_file = os.path.join(season_dir, "gw1_matchday.json")
+        matchday_file = os.path.join(season_dir, "fpl_matchday_live_gw1.json")
         with open(matchday_file, "w", encoding="utf-8") as f:
             json.dump({"season": season, "starters": []}, f)
 
@@ -233,9 +233,11 @@ class TestAdversarialTypeSafeIntegration:
         # Pipeline overall must not report complete success
         guard_stages = [s for s in result.stages if s.stage == "pipeline_guardrail"]
         assert len(guard_stages) == 1
-        if not guard_stages[0].success:
-            # Corrupted matchday file must be quarantined or removed
-            assert not os.path.exists(matchday_file) or os.path.exists(matchday_file.replace(".json", ".quarantined.json"))
+        assert not guard_stages[0].success
+        assert not result.success
+        assert result.stages[-1] is guard_stages[0]
+        assert not os.path.exists(matchday_file)
+        assert os.path.exists(matchday_file.replace(".json", ".quarantined.json"))
 
     def test_adv_08_offline_tactical_mock_neutrality(self):
         """ADV-08: Offline TacticalPriorUpdater must return exact 1.0000 baseline (0.00 bias)."""

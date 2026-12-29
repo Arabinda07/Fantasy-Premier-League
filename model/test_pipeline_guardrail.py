@@ -3,6 +3,8 @@ import json
 import os
 import shutil
 import tempfile
+from dataclasses import replace
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -230,3 +232,33 @@ class TestPipelineAutomationStageIntegration:
         assert stage_res.success is False
         assert stage_res.error == "formation_invalid"
         assert "Invalid starting XI count" in stage_res.message
+
+
+def test_empty_recommendation_and_exported_audit(tmp_path: Path) -> None:
+    from model.enrich_frontend_data import latest_audit, write_matchday_index
+
+    payload = create_sample_matchday_payload()
+    payload.update(recommended_starters=[], recommended_bench=[])
+    season = "2026-27"
+    directory = tmp_path / season
+    directory.mkdir()
+    (directory / "fpl_matchday_live_gw2.json").write_text(json.dumps(payload))
+    verdict = PipelineGuardrail().audit_matchday_output(season=season, gw=2, data_root=str(tmp_path))
+    assert not verdict.passed and "Invalid squad size: 0" in verdict.message
+    assert latest_audit(2, season, str(tmp_path)) == {**verdict.to_dict(), "gameweek": 2, "status": "FAILED"}
+    assert latest_audit(3, season, str(tmp_path)) == {"status": "UNVERIFIED"}
+    record_guardrail_verdict(
+        replace(verdict, passed=True, details={"captain": None}), season=season, gw=4, data_root=str(tmp_path),
+    )
+    assert latest_audit(4, season, str(tmp_path)) == {"status": "UNVERIFIED"}
+    PipelineGuardrail().audit_matchday_output(
+        season=season, gw=5, matchday_payload=create_sample_matchday_payload(), data_root=str(tmp_path),
+    )
+    assert latest_audit(5, season, str(tmp_path))["status"] == "PASSED"
+
+    for gw in (10, 2):
+        (directory / f"live_matchday_gw{gw}.json").touch()
+    write_matchday_index(directory)
+    assert json.loads((directory / "matchday_index.json").read_text()) == {
+        "availableGameweeks": [2, 10], "latestGameweek": 10,
+    }

@@ -838,6 +838,19 @@ This document tracks the phased rebuild of the Fantasy Premier League (FPL) poin
   - Gate 3 (Mathematical Attestation): `verify_schema.py` and `verify_solver.py`: **Attestation successful, all invariants satisfied**.
   - Gate 4 (Test Suite & Build): **307 passed** across all test suites in 120s; `npm run build` compiled cleanly in 36.4s.
 
+### 28. Safe Publication & Smaller Delivery (Feature 002)
+- **Problem**: Failed pipeline runs could still publish, the guardrail audited empty squads, tests wrote to season data, and the site shipped a 29.60 MiB build with a 1.55 MB entry script.
+- **Publication safety**: The guardrail audits the actual solver payload, quarantines failures and stops before frontend export. Pipeline failures return non-zero exit codes, and workflows share one commit queue.
+- **Audit honesty**: Fourteen published snapshots (GW5 to GW18) carried a hardcoded `PASSED` verdict and now read `UNVERIFIED`. All 50 entries in `guardrail_audit_log.json` passed with no captain and 0.0 xP, so `latest_audit` no longer reports a pass that did not audit a real squad.
+- **Delivery**: Static JSON is fetched on demand from `frontend/public/data/`, tabs are split by route, squad solves run in a cancellable Web Worker, and Marimo, Astryx, the open proxy and the public design lab are gone.
+- **Wildcard advice**: The pitch showed "Play your Wildcard" whenever a summary mentioned the chip, including "HOLD WILDCARD". It now follows the solver's leading instruction.
+- **Transfer details**: The pitch looks up incoming players after it renders. Missing details disable the reasoning link, and both transfer dialogs no longer fall back to an invented demo move.
+- **Verification (2026-12-29)**:
+  - `pytest`: **404 passed, 0 failed**, with all 1,538 season and frontend data files unchanged by checksum.
+  - A real `sync` run on GW18 completed all nine stages with the offline audit. With the live TypeSafe audit it halted on a low-confidence `formation_invalid` verdict for a legal 3-5-2, quarantined the file and published nothing.
+  - API contracts, OKF conformance, both GW2 attesters, frontend tests, lint, copy check and build passed.
+  - Build: 720 to 54 files, 31,035,116 to 6,735,760 bytes, including seven more gameweeks (GW12 to GW18). Entry JS: 1,549,513 to 90,012 bytes. Entry CSS: 143,827 to 142,662 bytes.
+
 ---
 
 ## Current Status & Next Horizon

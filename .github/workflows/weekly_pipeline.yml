@@ -26,6 +26,10 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: fpl-data-commit
+  cancel-in-progress: false
+
 permissions:
   contents: write
   issues: write
@@ -105,30 +109,18 @@ jobs:
       - name: Install Frontend Dependencies
         run: |
           cd frontend
-          npm ci || npm install
+          npm ci
 
       - name: Execute FPL Full Pipeline with xG Scraping
+        env:
+          GAMEWEEK: ${{ github.event.inputs.gameweek }}
+          MODE: ${{ github.event.inputs.mode || 'full' }}
         run: |
-          GW_ARG=""
-          if [ -n "${{ github.event.inputs.gameweek }}" ]; then
-            GW_ARG="--gw ${{ github.event.inputs.gameweek }}"
+          args=()
+          if [ -n "$GAMEWEEK" ]; then
+            args+=(--gw "$GAMEWEEK")
           fi
-
-          MODE="${{ github.event.inputs.mode || 'full' }}"
-          echo "Running pipeline in mode: $MODE $GW_ARG (with --scrape)"
-          python -m model.pipeline_automation --season 2026-27 --mode "$MODE" --scrape --team-id 9500404 --league-id 1305495 $GW_ARG
-
-      - name: Enrich Frontend Player Costs & Element IDs
-        run: |
-          python scripts/enrich_player_costs.py 2026-27
-
-      - name: Enrich Frontend Cockpit Payloads
-        run: |
-          GW_ARG=""
-          if [ -n "${{ github.event.inputs.gameweek }}" ]; then
-            GW_ARG="--gw ${{ github.event.inputs.gameweek }}"
-          fi
-          python -m model.enrich_frontend_data $GW_ARG || true
+          python -m model.pipeline_automation --season 2026-27 --mode "$MODE" --scrape --team-id 9500404 --league-id 1305495 "${args[@]}"
 
       - name: Validate OKF Knowledge Catalog Conformance
         run: |
@@ -151,7 +143,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ frontend/src/data/ knowledge/
+          git add data/ frontend/public/data/ knowledge/
 
           # Check if there are changes to commit
           if git diff --staged --quiet; then
@@ -159,6 +151,7 @@ jobs:
           else
             TODAY=$(date -u +"%Y-%m-%d")
             git commit -m "chore(data): automated weekly FPL predictions & matchday sync ($TODAY) [skip ci]"
+            git pull --rebase --autostash origin master
             git push origin HEAD:master
           fi
 
@@ -174,7 +167,6 @@ jobs:
             echo "Production build deployed via Vercel Git integration on push."
             exit 0
           fi
-          cd frontend
           npx -y vercel --prod --yes --token="$VERCEL_TOKEN"
 
   # ------------------------------------------------------------------

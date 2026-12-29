@@ -67,16 +67,18 @@ def main():
         if not run_step("Pipeline Automation & Model Predictions", pipe_cmd):
             sys.exit(1)
 
-    # Step 2: Enrich player costs and element IDs
-    cost_cmd = [sys.executable, os.path.join("scripts", "enrich_player_costs.py"), args.season]
-    if not run_step("Enrich Player Costs & Seasonal IDs", cost_cmd):
-        sys.exit(1)
+    else:
+        # Step 2: Enrich player costs and element IDs
+        cost_cmd = [sys.executable, os.path.join("scripts", "enrich_player_costs.py"), args.season]
+        if not run_step("Enrich Player Costs & Seasonal IDs", cost_cmd):
+            sys.exit(1)
 
-    # Step 3: Enrich frontend cockpit payloads
-    enrich_cmd = [sys.executable, "-m", "model.enrich_frontend_data"]
-    if args.gw:
-        enrich_cmd.extend(["--gw", args.gw])
-    run_step("Enrich Matchday Cockpit Payloads", enrich_cmd)
+        # Step 3: Enrich frontend cockpit payloads
+        enrich_cmd = [sys.executable, "-m", "model.enrich_frontend_data", "--season", args.season]
+        if args.gw:
+            enrich_cmd.extend(["--gw", args.gw])
+        if not run_step("Enrich Matchday Cockpit Payloads", enrich_cmd):
+            sys.exit(1)
 
     # Step 4: Validate OKF v0.2 Knowledge Conformance
     okf_cmd = [sys.executable, os.path.join("scripts", "validate_okf.py")]

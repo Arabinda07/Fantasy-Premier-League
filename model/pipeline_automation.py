@@ -620,9 +620,9 @@ def run_live_solver(
             export_json=export_json,
         )
 
-        total_xp = 0.0
-        if result and result.get('squad_solution'):
-            total_xp = result['squad_solution'].total_xp
+        if not result.get('matchday_payload'):
+            raise ValueError('Solver returned no matchday payload')
+        total_xp = result['squad_solution'].total_xp
 
         msg_extra = f" (Team ID: {team_id})" if team_id else ""
         return StageResult(
@@ -630,7 +630,7 @@ def run_live_solver(
             success=True,
             duration_seconds=time.time() - stage_start,
             message=f'Solver complete. Total projected xP: {total_xp:.2f}{msg_extra}',
-            data={'matchday_result': result},
+            data={'matchday_result': result['matchday_payload']},
         )
 
     except Exception as e:
@@ -702,6 +702,7 @@ def enrich_frontend_stage(
     season: str = '2026-27',
     gw: int = 1,
     data_root: str = 'data',
+    audited: bool = True,
 ) -> StageResult:
     """Stage 6: Enrich matchday JSON with Dixon-Coles matrices and minutes hazard."""
     stage_start = time.time()
@@ -709,7 +710,7 @@ def enrich_frontend_stage(
     try:
         from model.enrich_frontend_data import enrich_matchday_json
         print(f"[Pipeline] Stage 6: Enriching matchday JSON with Dixon-Coles & minutes hazard for GW{gw}...")
-        success = enrich_matchday_json(gw=gw, season=season, data_root=data_root)
+        success = enrich_matchday_json(gw=gw, season=season, data_root=data_root, audited=audited)
 
         if success:
             return StageResult(
@@ -754,6 +755,7 @@ def run_accuracy_tracking_stage(
             gw=completed_gw,
             data_root=data_root,
             save_log=True,
+            export_frontend=False,
         )
         if report:
             return StageResult(
@@ -949,7 +951,8 @@ def run_live_pipeline(
     # Stage 5: Live Solver (sync + full + solver_only, skipped during break)
     # ------------------------------------------------------------------
     matchday_payload = None
-    if mode in ('sync', 'full', 'solver_only') and not break_reduced:
+    solver_requested = mode in ('sync', 'full', 'solver_only') and not break_reduced
+    if solver_requested:
         solver_result = run_live_solver(
             season=season,
             gw=resolved_gw,
@@ -981,30 +984,28 @@ def run_live_pipeline(
             if not guard_result.success:
                 print(f"[Pipeline] CRITICAL GUARD: Automated deployment aborted — {guard_result.message}")
                 # CIRCUIT BREAKER: Quarantine corrupted matchday artifacts
-                corrupted_matchday = os.path.join(data_root, season, f'gw{resolved_gw}_matchday.json')
-                if os.path.exists(corrupted_matchday):
+                corrupted_matchday = os.path.join(data_root, season, f'fpl_matchday_live_gw{resolved_gw}.json')
+                if export_json and os.path.exists(corrupted_matchday):
                     quarantine_path = corrupted_matchday.replace('.json', '.quarantined.json')
                     try:
                         os.replace(corrupted_matchday, quarantine_path)
                         print(f"[Pipeline] Quarantined corrupted matchday artifact to {quarantine_path}")
-                    except OSError:
-                        pass
-                # Abort subsequent publishing and enrichment stages immediately
-                export_json = False
+                    except OSError as exc:
+                        print(f"[Pipeline] Quarantine failed: {exc}", file=sys.stderr)
 
     # ------------------------------------------------------------------
     # Stage 6: Frontend Enrichment (skipped during break)
     # ------------------------------------------------------------------
-    if export_json and mode in ('sync', 'full', 'solver_only') and not break_reduced:
+    if export_json and solver_requested and all(stage.success for stage in stages):
         enrich_result = enrich_frontend_stage(
-            season=season, gw=resolved_gw, data_root=data_root,
+            season=season, gw=resolved_gw, data_root=data_root, audited=enable_guardrail,
         )
         stages.append(enrich_result)
 
     # ------------------------------------------------------------------
     # Stage 7: Player Cost & ID Enrichment (sync + full modes)
     # ------------------------------------------------------------------
-    if mode in ('sync', 'full'):
+    if export_json and mode in ('sync', 'full') and not break_reduced and all(stage.success for stage in stages):
         cost_result = run_player_cost_enrichment_stage(season=season)
         stages.append(cost_result)
 
@@ -1121,7 +1122,7 @@ def run_scheduler_daemon(
 # CLI Interface
 # ---------------------------------------------------------------------------
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="FPL Live Data Pipeline Automation Engine",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1191,7 +1192,7 @@ Examples:
             max_iterations=args.max_iterations,
         )
     else:
-        run_live_pipeline(
+        result = run_live_pipeline(
             season=args.season,
             gw=args.gw,
             mode=args.mode,
@@ -1208,6 +1209,9 @@ Examples:
             export_json=not args.no_json,
             enable_guardrail=not args.no_guardrail,
         )
+        if any(s.stage == 'pipeline_guardrail' and not s.success for s in result.stages):
+            sys.exit(2)
+        sys.exit(0 if result.success else 1)
 
 
 if __name__ == '__main__':

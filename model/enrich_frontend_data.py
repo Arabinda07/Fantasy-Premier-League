@@ -9,6 +9,7 @@ Computes:
 """
 import json
 import math
+from pathlib import Path
 import os
 import sys
 from typing import Any, Dict, List, Optional
@@ -19,6 +20,8 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
+from model.file_utils import atomic_write_json
+from model.pipeline_guardrail import get_guardrail_log_path
 from model.minutes_model import compute_player_minutes_hazard
 from model.match_simulator import compute_dixon_coles_matrix, analyze_bivariate_scoreline_matrix
 from model.solver import compute_calibrated_captaincy_confidence, compute_auto_sub_weights
@@ -36,28 +39,49 @@ def get_manager_candor_info(mgr_name: str) -> Dict[str, Any]:
     return {'score': 1, 'label': 'Generally Reliable', 'tag': 'RELIABLE'}
 
 
-def enrich_matchday_json(gw: Optional[int] = None, season: str = '2026-27', data_root: str = 'data') -> bool:
+def latest_audit(gw: int, season: str, data_root: str) -> Dict[str, Any]:
+    """Report this gameweek's verdict, unless it passed without auditing a real squad."""
+    try:
+        history = json.loads(Path(get_guardrail_log_path(season, data_root)).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        history = []
+    if isinstance(history, list):
+        for verdict in reversed(history):
+            if isinstance(verdict, dict) and verdict.get('gameweek') == gw:
+                empty_pass = verdict.get('passed') and not (verdict.get('details') or {}).get('captain')
+                if isinstance(verdict.get('passed'), bool) and not empty_pass:
+                    return {**verdict, 'status': 'PASSED' if verdict['passed'] else 'FAILED'}
+                break
+    return {'status': 'UNVERIFIED'}
+
+
+def write_matchday_index(directory: Path) -> None:
+    """List published gameweeks in numeric order after the payload is in place."""
+    prefix = 'live_matchday_gw'
+    numbers = (path.stem.removeprefix(prefix) for path in directory.glob(f'{prefix}*.json'))
+    weeks = sorted(int(number) for number in numbers if number.isdigit())
+    atomic_write_json(str(directory / 'matchday_index.json'), {
+        'availableGameweeks': weeks, 'latestGameweek': weeks[-1] if weeks else None,
+    })
+
+
+def enrich_matchday_json(
+    gw: Optional[int] = None, season: str = '2026-27', data_root: str = 'data', audited: bool = True,
+) -> bool:
     """Enrich live matchday JSON payloads for the frontend cockpit."""
     if gw is None:
         from model.pipeline_automation import detect_active_gameweek
         _, next_gw, _ = detect_active_gameweek(season=season, data_root=data_root, offline=True)
         gw = next_gw or 1
 
-    frontend_json = os.path.join(REPO_ROOT, 'frontend', 'src', 'data', f'live_matchday_gw{gw}.json')
+    frontend_json = os.path.join(REPO_ROOT, 'frontend', 'public', 'data', f'live_matchday_gw{gw}.json')
     data_json = os.path.join(REPO_ROOT, data_root, season, f'fpl_matchday_live_gw{gw}.json')
 
-    # Find the source JSON (prioritize data_json from live_manager)
-    source_path = None
-    if os.path.exists(data_json):
-        source_path = data_json
-    elif os.path.exists(frontend_json):
-        source_path = frontend_json
-
-    if not source_path:
-        print(f"[Enrichment] Warning: No matchday JSON found for GW{gw} at {frontend_json} or {data_json}")
+    if not os.path.exists(data_json):
+        print(f"[Enrichment] No matchday JSON found for GW{gw} at {data_json}")
         return False
 
-    with open(source_path, 'r', encoding='utf-8') as f:
+    with open(data_json, encoding='utf-8') as f:
         data = json.load(f)
 
     # Load predictions and raw players
@@ -297,14 +321,7 @@ def enrich_matchday_json(gw: Optional[int] = None, season: str = '2026-27', data
 
     data['starters'] = enrich_player_list(data.get('starters', []), True)
     data['bench'] = enrich_player_list(data.get('bench', []), False)
-    data['guardrail_audit'] = {
-        'status': 'PASSED',
-        'severity_score': 0.0,
-        'anomaly_type': 'clean',
-        'recommendation': 'proceed',
-        'health_score': 100,
-        'message': 'All Mathematical & Tactical Guardrails Passed (100% Health)'
-    }
+    data['guardrail_audit'] = latest_audit(gw, season, data_root) if audited else {'status': 'UNVERIFIED'}
 
     # M-06: Compute dynamic auto-sub weights from squad DNP rates
     try:
@@ -614,14 +631,13 @@ def enrich_matchday_json(gw: Optional[int] = None, season: str = '2026-27', data
     except Exception as e:
         print(f"[Enrichment] Warning: Could not compute strategy/chip simulations: {e}")
 
-    # Write to both frontend data and season data directories
-    os.makedirs(os.path.dirname(frontend_json), exist_ok=True)
-    with open(frontend_json, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2)
-
-    os.makedirs(os.path.dirname(data_json), exist_ok=True)
-    with open(data_json, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2)
+    atomic_write_json(data_json, data)
+    atomic_write_json(frontend_json, data)
+    directory = Path(frontend_json).parent
+    metrics = Path(data_json).with_name('accuracy_metrics.json')
+    if metrics.exists():
+        atomic_write_json(str(directory / metrics.name), json.loads(metrics.read_text(encoding='utf-8')))
+    write_matchday_index(directory)
 
     print(f"[Enrichment] Successfully enriched GW{gw} matchday data at:\n  -> {frontend_json}\n  -> {data_json}")
     return True

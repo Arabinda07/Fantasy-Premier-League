@@ -128,6 +128,7 @@ def evaluate_gameweek_accuracy(
     data_root: str = 'data',
     save_log: bool = True,
     pred_df: Optional[pd.DataFrame] = None,
+    export_frontend: bool = True,
 ) -> Optional[GameweekAccuracyReport]:
     """Compare predicted points vs actual outcomes for a completed gameweek.
 
@@ -363,7 +364,7 @@ def evaluate_gameweek_accuracy(
                 print(f"[Accuracy Tracker] Logged GW{gw} team-level accuracy metrics to {team_log_path}")
 
         # Also export structured JSON for frontend and analytics
-        export_accuracy_metrics_json(report, season=season, data_root=data_root, export_frontend=True)
+        export_accuracy_metrics_json(report, season=season, data_root=data_root, export_frontend=export_frontend)
 
     return report
 
@@ -378,7 +379,7 @@ def export_accuracy_metrics_json(
 
     Writes to:
     1. data/<season>/accuracy_metrics.json
-    2. frontend/src/data/accuracy_metrics.json (if export_frontend=True)
+    2. frontend/public/data/accuracy_metrics.json (if export_frontend=True)
     """
     season_dir = os.path.join(data_root, season)
     os.makedirs(season_dir, exist_ok=True)
@@ -446,9 +447,9 @@ def export_accuracy_metrics_json(
         print(f"[Accuracy Tracker] Warning: Could not write {out_path}: {e}")
         return False
 
-    # Save to frontend/src/data/accuracy_metrics.json
+    # Save to frontend/public/data/accuracy_metrics.json
     if export_frontend:
-        frontend_data_dir = os.path.join(REPO_ROOT, 'frontend', 'src', 'data')
+        frontend_data_dir = os.path.join(REPO_ROOT, 'frontend', 'public', 'data')
         if os.path.exists(frontend_data_dir):
             fe_path = os.path.join(frontend_data_dir, 'accuracy_metrics.json')
             try:

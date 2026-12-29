@@ -123,7 +123,6 @@ def is_evaluable_frontend_file(norm_path: str) -> bool:
         norm_path.startswith('frontend/src/')
         and norm_path.endswith(('.jsx', '.tsx', '.js', '.html'))
         and not norm_path.endswith(('.test.js', '.test.jsx', '.spec.js', '.spec.jsx'))
-        and not norm_path.startswith('frontend/src/data/')
     )
 
 
@@ -249,7 +248,6 @@ class ConstitutionLinter:
             and norm_path.endswith(('.jsx', '.js', '.css', '.tsx', '.ts'))
             and not norm_path.endswith(('index.css', 'tokens.css', 'copyTokens.js'))
             and not norm_path.endswith(('.test.js', '.test.jsx', '.spec.js', '.spec.jsx'))
-            and not norm_path.startswith('frontend/src/data/')
         )
         if is_frontend_code:
             for line_no, content in diff_lines:
