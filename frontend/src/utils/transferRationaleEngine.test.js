@@ -2,7 +2,7 @@
  * Unit Test Suite for Context-Aware Transfer Rationale Engine
  */
 import assert from 'node:assert';
-import { generateTransferRationale } from './transferRationaleEngine.js';
+import { generateTransferRationale, wildcardDirective } from './transferRationaleEngine.js';
 
 console.log('🧪 Starting Transfer Rationale Engine Test Suite...\n');
 
@@ -105,6 +105,13 @@ assert.strictEqual(res6[1].title, 'Avoid Point Hits');
 assert.strictEqual(res6[2].title, 'Squad Form');
 console.log('  ✔ Test 6 passed.');
 
+console.log('▶ Test 7: Wildcard advice follows the solver instruction');
+assert.strictEqual(wildcardDirective('ACTIVATE WILDCARD CHIP: 2 FTs in bank.').action, 'Play your Wildcard');
+assert.strictEqual(wildcardDirective('HOLD WILDCARD & HARVEST BENCH: Squad holds £3.9M').action, 'Hold your Wildcard');
+assert.strictEqual(wildcardDirective('STAND PAT (0 FTs): Squad is set; hold Wildcard for GW12'), null);
+assert.strictEqual(wildcardDirective(''), null);
+console.log('  ✔ Test 7 passed.');
+
 console.log('\n================================================================');
-console.log('🎉 ALL 6 TRANSFER RATIONALE ENGINE TESTS PASSED CLEANLY.');
+console.log('🎉 ALL 7 TRANSFER RATIONALE ENGINE TESTS PASSED CLEANLY.');
 console.log('================================================================\n');

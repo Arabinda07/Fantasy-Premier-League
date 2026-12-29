@@ -14,18 +14,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  LEGAL_FORMATIONS,
   validateFormation,
   swapStarterBench,
   applyTransferToSquad,
-  setSquadCaptain,
   buildPlayerLookupMap,
   findPlayerData,
   reconcileSquad,
-  getPlayerScore,
   getAutoSubPriority,
   solveOptimalLineup,
-  generateStrategyLineups,
   solveOptimal15Squad,
   evaluateTransfers,
   simulateChips,
@@ -33,12 +29,10 @@ import {
   buildLiveMatchdayPayload,
 } from './clientOptimizer.js';
 
-import { calculateFreeTransfers } from '../../../api/sync.js';
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PLAYERS_FULL_PATH = path.join(__dirname, '../data/players_full.json');
+const PLAYERS_FULL_PATH = path.join(__dirname, '../../public/data/players_full.json');
 
 console.log('🧪 Starting Client Optimizer (Phase 2) Test Suite...\n');
 

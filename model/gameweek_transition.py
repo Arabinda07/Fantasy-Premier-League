@@ -137,7 +137,7 @@ def execute_gameweek_transition(
     total_duration = time.time() - start_time
 
     # 4. Load Enriched Live Matchday State for Executive Summary
-    matchday_json_path = os.path.join(REPO_ROOT, 'frontend', 'src', 'data', f'live_matchday_gw{resolved_target_gw}.json')
+    matchday_json_path = os.path.join(REPO_ROOT, 'frontend', 'public', 'data', f'live_matchday_gw{resolved_target_gw}.json')
     if not os.path.exists(matchday_json_path):
         matchday_json_path = os.path.join(REPO_ROOT, data_root, season, f'fpl_matchday_live_gw{resolved_target_gw}.json')
 

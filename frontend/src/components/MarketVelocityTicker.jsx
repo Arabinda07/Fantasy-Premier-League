@@ -1,13 +1,15 @@
 import React, { useMemo } from 'react';
-import { TrendUp, TrendDown, CalendarCheck } from '@phosphor-icons/react';
+import { TrendUp, TrendDown } from '@phosphor-icons/react';
 import CollapsibleSection from './CollapsibleSection';
+
+const EMPTY = [];
 
 export default function MarketVelocityTicker({ allPlayers, allPlayersData, liveData, onInspectPlayer }) {
   const playersList = (allPlayers && allPlayers.length > 0)
     ? allPlayers
     : (allPlayersData && allPlayersData.length > 0)
       ? allPlayersData
-      : (liveData?.players || []);
+      : (liveData?.players || EMPTY);
 
   // Dynamically derive rising and falling assets with threshold progress
   const { risingAssets, fallingAssets } = useMemo(() => {

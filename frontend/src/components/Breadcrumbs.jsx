@@ -1,5 +1,4 @@
 import React from 'react';
-import { Breadcrumbs as AstryxBreadcrumbs, BreadcrumbItem } from '@astryxdesign/core';
 import { CaretRight, House } from '@phosphor-icons/react';
 
 export default function Breadcrumbs({
@@ -49,36 +48,18 @@ export default function Breadcrumbs({
 
   return (
     <div className="breadcrumbs-bar">
-      <AstryxBreadcrumbs
-        className="breadcrumbs-container"
-        variant="supporting"
-        separator={<CaretRight size={12} className="breadcrumb-separator" />}
-      >
-        <BreadcrumbItem
-          onClick={() => {
-            onNavigateTab('pitch');
-            handleClear();
-          }}
-          startIcon={<House size={14} weight="bold" />}
-          className="breadcrumb-item breadcrumb-link"
-        >
-          Home
-        </BreadcrumbItem>
-
-        <BreadcrumbItem
-          onClick={handleClear}
-          isCurrent={!resolvedSubItem}
-          className="breadcrumb-item breadcrumb-link"
-        >
+      <nav className="breadcrumbs-container" aria-label="Breadcrumbs">
+        <button type="button" className="breadcrumb-item breadcrumb-link"
+          onClick={() => { onNavigateTab('pitch'); handleClear(); }}>
+          <House size={14} weight="bold" /> Home
+        </button>
+        <CaretRight size={12} className="breadcrumb-separator" />
+        <button type="button" className="breadcrumb-item breadcrumb-link" onClick={handleClear}>
           {currentTabLabel}
-        </BreadcrumbItem>
-
-        {resolvedSubItem && (
-          <BreadcrumbItem isCurrent className="breadcrumb-item active">
-            {resolvedSubItem}
-          </BreadcrumbItem>
-        )}
-      </AstryxBreadcrumbs>
+        </button>
+        <CaretRight size={12} className="breadcrumb-separator" />
+        <span aria-current="page" className="breadcrumb-item active">{resolvedSubItem}</span>
+      </nav>
     </div>
   );
 }

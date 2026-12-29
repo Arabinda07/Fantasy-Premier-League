@@ -101,33 +101,7 @@
   --duration-fast: 120ms;
   --duration-normal: 180ms;
 
-  /* Astryx Design System Bridge Tokens (Direction J Alignment) */
   --color-overlay: rgba(10, 10, 12, 0.82);
-  --color-background-body: var(--bg-canvas);
-  --color-background-surface: var(--bg-surface-1);
-  --color-background-card: var(--bg-surface-2);
-  --color-background-popover: var(--bg-surface-1);
-  --color-background-muted: var(--bg-surface-0);
-  --color-background-inverted: var(--text-primary);
-  --color-overlay-hover: rgba(255, 255, 255, 0.05);
-  --color-overlay-pressed: rgba(255, 255, 255, 0.09);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-muted);
-  --color-text-disabled: rgba(135, 135, 143, 0.55);
-  --color-icon-primary: var(--text-primary);
-  --color-icon-secondary: var(--text-muted);
-  --color-accent: var(--text-primary);
-  --color-on-accent: var(--text-inverse);
-  --color-border: var(--border-subtle);
-  --color-border-emphasized: var(--border-medium);
-  --color-skeleton: var(--bg-surface-2);
-  --color-track: var(--bg-surface-0);
-  --font-family-sans: var(--font-sans);
-  --font-family-mono: var(--font-mono);
-  --radius-container: var(--radius-lg);
-  --duration-medium: var(--duration-normal);
-  --ease-standard: var(--ease-snappy);
-  --astryx-dialog-padding: 0px;
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -176,8 +150,7 @@
 
 /* Surface scopes (.surface-scope-*) are tab namespaces only; Direction J has no per-tab accent. */
 
-/* Base Reset & Safe Areas (Layered in @layer reset so unlayered * does not
-   override @astryxdesign/core's @layer astryx-base Dialog/Popover margins) */
+/* Base reset */
 @layer reset {
   *,
   *::before,
@@ -1911,67 +1884,81 @@ p,
   box-shadow: var(--shadow-sticky);
 }
 
-/* Astryx Dialog Direction J Bridge */
-dialog.astryx-dialog,
-dialog.astryx-handover-dialog,
-dialog.astryx-sync-dialog,
-dialog.astryx-breakdown-dialog,
-dialog.astryx-onboarding-dialog,
-dialog.astryx-dna-dialog,
-dialog.astryx-vault-dialog,
-dialog.astryx-fixture-dialog,
-dialog[class*="astryx-"] {
-  --astryx-dialog-padding: 0px;
-  margin: auto !important;
+body:has(.matchday-dialog[open]) {
+  overflow: hidden;
+}
+
+.matchday-dialog {
+  margin: auto;
   inset: 0;
-  border: none !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-  overflow: visible !important;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  overflow: auto;
+  max-width: calc(100vw - 24px);
 }
 
-dialog.astryx-dialog::backdrop,
-dialog.astryx-handover-dialog::backdrop,
-dialog.astryx-sync-dialog::backdrop,
-dialog.astryx-breakdown-dialog::backdrop,
-dialog.astryx-onboarding-dialog::backdrop,
-dialog.astryx-dna-dialog::backdrop,
-dialog.astryx-vault-dialog::backdrop,
-dialog.astryx-fixture-dialog::backdrop,
-dialog[class*="astryx-"]::backdrop {
-  background: rgba(10, 10, 12, 0.82) !important;
-  backdrop-filter: blur(2px) !important;
-  -webkit-backdrop-filter: blur(2px) !important;
+.matchday-dialog::backdrop {
+  background: var(--color-overlay);
+  backdrop-filter: blur(2px);
 }
 
-/* Astryx Popover, Collapsible, SegmentedControl & TabList Direction J Bridge */
-.astryx-telemetry-popover {
-  position: relative !important;
-  top: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  background: var(--bg-surface-1) !important;
-  border: 1px solid var(--border-subtle) !important;
-  border-radius: var(--radius-md) !important;
-  box-shadow: var(--shadow-card) !important;
+.matchday-notices {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: 101;
+  pointer-events: none;
+}
+
+.matchday-notices > div {
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+[popover].telemetry-popup {
+  position: fixed;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: var(--space-2) 0;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  max-height: calc(100dvh - 32px);
+  max-width: calc(100vw - 32px);
   color: var(--text-primary);
 }
 
-.astryx-telemetry-popover-inner {
+@supports not (top: anchor(bottom)) {
+  [popover].telemetry-popup {
+    inset: 0;
+    margin: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  [popover].telemetry-popup {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+.telemetry-popover-inner {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.astryx-collapsible-bridge {
-  border-radius: 0;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-0);
-}
-
-.astryx-collapsible-root {
+.nike-collapsible-section .nike-collapsible-header {
+  justify-content: flex-start;
+  gap: var(--space-4);
+  border: none;
+  color: inherit;
   width: 100%;
 }
 
@@ -1983,7 +1970,7 @@ dialog[class*="astryx-"]::backdrop {
   width: 100%;
 }
 
-.astryx-wire-segments {
+.wire-options {
   background: var(--bg-surface-0) !important;
   border: 1px solid var(--border-subtle) !important;
   border-radius: var(--radius-md) !important;
@@ -1991,24 +1978,19 @@ dialog[class*="astryx-"]::backdrop {
   gap: 2px !important;
 }
 
-.astryx-wire-segments .wire-segment {
+.wire-options .wire-segment {
   font-family: var(--font-mono);
   color: var(--text-muted);
   border-radius: var(--radius-sm);
 }
 
-.astryx-wire-segments .wire-segment[aria-checked="true"],
-.astryx-wire-segments .wire-segment[aria-selected="true"],
-.astryx-wire-segments .wire-segment[aria-pressed="true"] {
+.wire-options .wire-segment[aria-checked="true"],
+.wire-options .wire-segment[aria-selected="true"],
+.wire-options .wire-segment[aria-pressed="true"] {
   background: var(--bg-surface-3) !important;
   color: var(--text-primary) !important;
   font-weight: 800 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5) !important;
-}
-
-.astryx-nav-tablist {
-  background: transparent !important;
-  border: none !important;
 }
 
 /* Modal Dialog */
@@ -6718,7 +6700,8 @@ position: absolute;
   }
 }
 
-.wire-btn:disabled {
+.wire-btn:disabled,
+.wire-link:disabled {
   opacity: 0.35;
   cursor: not-allowed;
 }

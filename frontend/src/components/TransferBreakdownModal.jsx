@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core';
+import React, { useMemo, useState } from 'react';
+import { Dialog } from './Controls';
 import {
   X,
   ArrowSquareOut,
@@ -12,56 +12,22 @@ import {
 import { generateTransferRationale } from '../utils/transferRationaleEngine.js';
 import { resolvePlayerMetadata } from '../utils/playerMetadataHelper.js';
 
+const noPlayer = {};
+
 export default function TransferBreakdownModal({
   isOpen,
   onClose,
-  managerId = '9500404',
   gameweek = 6,
   recommendedTransfer,
   bank = 0.4
 }) {
-  const modalRef = useRef(null);
   const [rationaleExpanded, setRationaleExpanded] = useState(false);
-
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [isOpen]);
 
   const gw = gameweek || 6;
   const isRoll = Boolean(recommendedTransfer?.isRollFt);
 
-  // Default fallback data for initial demonstration if none provided
-  const defaultPlayerOut = {
-    name: 'Jo\u00e3o Pedro',
-    team: 'Brighton',
-    position: 'FWD',
-    expected_points: 3.85,
-    cost: 5.7,
-    fixture: '@ Chelsea',
-    fdr: 4
-  };
-
-  const defaultPlayerIn = {
-    name: 'Yoane Wissa',
-    team: 'Brentford',
-    position: 'FWD',
-    expected_points: 5.33,
-    cost: 6.1,
-    fixture: '@ Coventry',
-    fdr: 2
-  };
-
-  const playerOut = recommendedTransfer?.playerOut || defaultPlayerOut;
-  const playerIn = recommendedTransfer?.playerIn || defaultPlayerIn;
+  const playerOut = recommendedTransfer?.playerOut || noPlayer;
+  const playerIn = recommendedTransfer?.playerIn || noPlayer;
   const netGain = recommendedTransfer?.netGain != null
     ? Number(recommendedTransfer.netGain).toFixed(2)
     : (Number(playerIn.expected_points || 0) - Number(playerOut.expected_points || 0)).toFixed(2);
@@ -108,16 +74,11 @@ export default function TransferBreakdownModal({
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(580px, calc(100vw - 24px))"
-      className="astryx-breakdown-dialog"
       aria-labelledby="breakdown-modal-title"
     >
       <div
-        ref={modalRef}
         className="modal-content transfer-breakdown-modal-content"
         tabIndex={-1}
         style={{ outline: 'none' }}

@@ -1,4 +1,4 @@
-"""Export calibrated player predictions and metadata to frontend/src/data/players_full.json."""
+"""Export calibrated player predictions and metadata to frontend/public/data/players_full.json."""
 import csv
 import json
 import os
@@ -14,7 +14,7 @@ def export_frontend_players(season: str = "2026-27", gw: int = 2) -> bool:
     preds_path = preds_gw_path if os.path.exists(preds_gw_path) else preds_main_path
 
     players_raw_path = os.path.join(REPO_ROOT, "data", season, "players_raw.csv")
-    out_json_path = os.path.join(REPO_ROOT, "frontend", "src", "data", "players_full.json")
+    out_json_path = os.path.join(REPO_ROOT, "frontend", "public", "data", "players_full.json")
 
     if not os.path.exists(preds_path):
         print(f"[ERROR] Predictions file not found at: {preds_path}")

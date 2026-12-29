@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { TabList, Tab } from '@astryxdesign/core';
+import { ChoiceGroup, Choice } from './Controls';
 import {
   SoccerBall,
   ArrowsLeftRight,
@@ -120,22 +120,20 @@ export default function Header({
           </span>
         </div>
 
-        {/* Tier 2: Center navigation tabs (Astryx TabList with roving tabindex & horizontal scroll) */}
+        {/* Tier 2: Center navigation tabs (Tab list with roving tabindex & horizontal scroll) */}
         <div className="nav-tabs-wrapper">
-          <TabList
+          <ChoiceGroup
             value={activeTab}
             onChange={setActiveTab}
             role="tablist"
-            aria-label="Main Navigation"
-            overflow="scroll"
-            size="sm"
-            className="nav-tabs segmented-nav-rail astryx-nav-tablist"
+            label="Main Navigation"
+            className="nav-tabs segmented-nav-rail"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
-                <Tab
+                <Choice
                   key={tab.id}
                   id={`tab-${tab.id}`}
                   value={tab.id}
@@ -154,7 +152,7 @@ export default function Header({
                 />
               );
             })}
-          </TabList>
+          </ChoiceGroup>
         </div>
 
         {/* Tier 1 / Right Action: Manager Badge & Sync Switcher */}

@@ -893,7 +893,7 @@ export function solveOptimal15Squad(allPlayers = [], budget = 100.0, strategy = 
  * Enhanced Multi-Horizon & Combinatorial Transfer Evaluator:
  * Evaluates top 1-FT upgrades and pairwise 2-FT combinations.
  */
-export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeTransfers = 1, options = {}) {
+export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeTransfers = 1) {
   if (!squad || squad.length === 0 || !allPlayers || allPlayers.length === 0) {
     return { transfers: [], pairwise_transfers: [], net_gain: 0 };
   }

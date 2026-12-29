@@ -1,32 +1,36 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { LayerProvider, Skeleton, useToast } from '@astryxdesign/core';
 import Header from './components/Header';
 import Breadcrumbs from './components/Breadcrumbs';
 import TacticalPitch from './components/TacticalPitch';
-import MultiGwPlanner from './components/MultiGwPlanner';
-import RivalThreatMatrix from './components/RivalThreatMatrix';
-import FixtureHeatmap from './components/FixtureHeatmap';
-import MarketVelocityTicker from './components/MarketVelocityTicker';
-import ComponentStudio from './components/ComponentStudio';
 import LiveTeamSyncModal from './components/LiveTeamSyncModal';
 import OnboardingModal from './components/OnboardingModal';
 import FixtureProbabilityDrawer from './components/FixtureProbabilityDrawer';
 import ErrorBoundary from './components/ErrorBoundary';
-import HistoricalVault from './components/HistoricalVault';
 import Footer from './components/Footer';
 
-// Lazy-load Recharts heavy charting component on demand
+import { getMatchdayData, loadJson } from './utils/loadLatestMatchday';
+import useDataLoader from './utils/useDataLoader';
+import { optimize } from './utils/optimizer';
+import { VALIDATION_MESSAGES } from './constants/copyTokens';
+
+const MultiGwPlanner = lazy(() => import('./components/MultiGwPlanner'));
+const RivalThreatMatrix = lazy(() => import('./components/RivalThreatMatrix'));
+const FixtureHeatmap = lazy(() => import('./components/FixtureHeatmap'));
+const MarketVelocityTicker = lazy(() => import('./components/MarketVelocityTicker'));
+const ComponentStudio = lazy(() => import('./components/ComponentStudio'));
+const HistoricalVault = lazy(() => import('./components/HistoricalVault'));
 const PlayerDNAInspector = lazy(() => import('./components/PlayerDNAInspector'));
 
-// Import dynamic matchday data loader and asynchronous data hook (F-12)
-import {
-  getLatestMatchdayData,
-  getMatchdayData,
-  availableGameweeks
-} from './utils/loadLatestMatchday';
-import useDataLoader from './utils/useDataLoader';
-import { buildLiveMatchdayPayload } from './utils/clientOptimizer';
-import { VALIDATION_MESSAGES } from './constants/copyTokens';
+const emptyPlayers = [];
+
+function LoadError({ retry }) {
+  return (
+    <div className="error-boundary-container" role="alert">
+      <p>Unable to load data.</p>
+      <button type="button" className="btn btn-secondary error-retry-btn" onClick={retry}>Retry</button>
+    </div>
+  );
+}
 
 // Helper to map tab IDs to hash routes
 const TAB_TO_HASH = {
@@ -57,8 +61,13 @@ const HASH_TO_TAB = {
   timemachine: 'vault'
 };
 
-function AppContent() {
-  const toast = useToast();
+function AppContent({ initialMatchday }) {
+  const { availableGameweeks } = initialMatchday;
+  const [notices, setNotices] = useState([]);
+  const toast = React.useCallback(notice => {
+    setNotices(items => [...items.slice(-2), notice]);
+    setTimeout(() => setNotices(items => items.filter(item => item !== notice)), 4000);
+  }, []);
   const [activeTab, setActiveTab] = useState(() => {
     try {
       const hashStr = window.location.hash.replace(/^#\/?/, '').split('?')[0];
@@ -77,22 +86,26 @@ function AppContent() {
   const [inspectedPlayer, setInspectedPlayer] = useState(null);
   const [activeChip, setActiveChip] = useState('none');
 
-  // F-12: Asynchronous Lazy-Load for massive static JSON databases
-  const {
-    players: allPlayersData,
-    fixtures: fixturesData,
-    teams: teamsData,
-    isLoading: isDataLoading,
-  } = useDataLoader();
+  const { data, isLoading, error, retry } = useDataLoader(activeTab);
+  const allPlayersData = data?.players_full ?? emptyPlayers;
+  const request = React.useRef({ id: 0 });
+  const [pendingGw, setPendingGw] = useState(null);
+  const [failedGw, setFailedGw] = useState(null);
+  useEffect(() => () => request.current.controller?.abort(), []);
 
   // Modals & Drawers
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => {
+    try {
+      return !localStorage.getItem('fpl_has_onboarded') && !localStorage.getItem('fpl_synced_entry_id');
+    } catch {
+      return false;
+    }
+  });
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isFixtureDrawerOpen, setIsFixtureDrawerOpen] = useState(false);
   const [activeDrawerFixture, setActiveDrawerFixture] = useState(null);
 
   // Dynamic Live Matchday State (defaults automatically to latest available GW)
-  const initialMatchday = getLatestMatchdayData();
   const [selectedGw, setSelectedGw] = useState(initialMatchday.gameweek || 1);
   const [liveData, setLiveData] = useState(initialMatchday.data || {});
   const [starters, setStarters] = useState(initialMatchday.data?.starters || []);
@@ -135,7 +148,7 @@ function AppContent() {
   };
 
   const handleResetToSuggested = () => {
-    const data = getMatchdayData(selectedGw) || liveData;
+    const data = liveData;
     if (data) {
       setStarters(data.starters || []);
       setBench(data.bench || []);
@@ -144,114 +157,62 @@ function AppContent() {
     setIsSimulating(false);
   };
 
-  // Check first-time onboarding on initial mount
-  useEffect(() => {
+  // A newer selection cancels both the manager fetch and any running solve.
+  const selectMatchday = async (gw, synced = null) => {
+    request.current.controller?.abort();
+    const controller = new AbortController();
+    const id = request.current.id + 1;
+    request.current = { id, controller };
+    const { signal } = controller;
+    setPendingGw(gw);
+    setFailedGw(null);
     try {
-      const hasOnboarded = localStorage.getItem('fpl_has_onboarded');
-      const savedEntryId = localStorage.getItem('fpl_synced_entry_id');
-      if (!hasOnboarded && !savedEntryId) {
-        setIsOnboardingOpen(true);
+      const entry = localStorage.getItem('fpl_synced_entry_id');
+      let sync = synced;
+      if (!sync && entry && entry !== '9500404') {
+        const params = new URLSearchParams({ entry_id: entry, gw });
+        const league = localStorage.getItem('fpl_synced_league_id');
+        if (league) params.set('league_id', league);
+        const response = await fetch(`/api/sync?${params}`, { signal });
+        if (!response.ok) throw new Error('Unable to load your squad.');
+        sync = await response.json();
+        if (!sync.success) throw new Error('Unable to load your squad.');
       }
-    } catch (e) {
-      console.warn('LocalStorage check error:', e);
-    }
-  }, []);
-
-  // Handle live squad sync from /api/sync
-  const handleLiveSyncSuccess = (syncedData) => {
-    if (!syncedData) return;
-
-    if (!allPlayersData || allPlayersData.length === 0) {
-      if (syncedData.manager) {
-        setLiveData(prev => ({
-          ...prev,
-          manager_profile: {
-            ...prev.manager_profile,
-            ...syncedData.manager
-          }
-        }));
-      }
-      return;
-    }
-
-    const fullPayload = buildLiveMatchdayPayload(
-      syncedData,
-      allPlayersData,
-      activeStrategy,
-      liveData.dixon_coles_fixtures || []
-    );
-
-    setLiveData(fullPayload);
-    setStarters(fullPayload.starters || []);
-    setBench(fullPayload.bench || []);
-    setSelectedSwapPlayer(null);
-    setActiveTab('pitch');
-    window.location.hash = 'lineup';
-    toast({ body: `Squad synced${syncedData.manager?.manager_name ? ` for ${syncedData.manager.manager_name}` : ''}` });
-  };
-
-  const handleExploreDemo = () => {
-    setIsOnboardingOpen(false);
-  };
-
-  // Switch Gameweek Dataset handler
-  const handleSelectGw = async (gw) => {
-    const numGw = Number(gw);
-    setSelectedGw(numGw);
-
-    let customEntryId = null;
-    try {
-      customEntryId = localStorage.getItem('fpl_synced_entry_id');
-    } catch {
-      // Ignore localStorage errors
-    }
-
-    const isCustomManager = customEntryId && String(customEntryId) !== '9500404';
-
-    if (isCustomManager) {
-      try {
-        const leagueId = localStorage.getItem('fpl_synced_league_id');
-        const params = new URLSearchParams({ entry_id: customEntryId, gw: numGw });
-        if (leagueId) params.append('league_id', leagueId);
-        const res = await fetch(`/api/sync?${params.toString()}`);
-        if (res.ok) {
-          const syncData = await res.json();
-          if (syncData && syncData.success) {
-            handleLiveSyncSuccess(syncData);
-            return;
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to fetch custom manager GW data:', err);
-      }
-    }
-
-    const data = getMatchdayData(numGw);
-    if (data) {
-      setLiveData(data);
-      setStarters(data.starters || []);
-      setBench(data.bench || []);
+      const snapshot = availableGameweeks.includes(gw) ? await getMatchdayData(gw) : null;
+      if (signal.aborted) return false;
+      const payload = sync ? await optimize({
+        id, sync, strategy: activeStrategy, fixtures: snapshot?.dixon_coles_fixtures || [],
+      }, signal) : snapshot;
+      if (id !== request.current.id) return false;
+      const locked = localStorage.getItem(`fpl_lineup_locked_gw_${gw}`) === 'true';
+      const savedFt = localStorage.getItem(`fpl_free_transfers_gw_${gw}`);
+      setIsLineupLocked(locked);
+      setFreeTransfers(locked ? 0 : Number(savedFt ?? payload.manager_profile?.free_transfers ?? 1));
+      setSelectedGw(gw);
+      setLiveData(payload);
+      setStarters(payload.starters || []);
+      setBench(payload.bench || []);
       setSelectedSwapPlayer(null);
-      if (data.strategy) setActiveStrategy(data.strategy);
-
-      const isLocked = (() => {
-        try {
-          return localStorage.getItem(`fpl_lineup_locked_gw_${numGw}`) === 'true';
-        } catch {
-          return false;
-        }
-      })();
-      setIsLineupLocked(isLocked);
-      const savedFt = (() => {
-        try {
-          return localStorage.getItem(`fpl_free_transfers_gw_${numGw}`);
-        } catch {
-          return null;
-        }
-      })();
-      setFreeTransfers(isLocked ? 0 : (savedFt !== null ? Number(savedFt) : (data.manager_profile?.free_transfers ?? 1)));
+      setActiveStrategy(payload.strategy || 'pure_xp');
+      if (sync) {
+        setActiveTab('pitch');
+        window.location.hash = 'lineup';
+        const name = payload.manager_profile?.manager_name;
+        toast({ body: `Squad synced${name ? ` for ${name}` : ''}` });
+      }
+      return true;
+    } catch (err) {
+      if (signal.aborted) return false;
+      if (synced) throw err;
+      setFailedGw(gw);
+      return false;
+    } finally {
+      if (id === request.current.id) setPendingGw(null);
     }
   };
+
+  const handleLiveSyncSuccess = sync => selectMatchday(sync.gameweek || selectedGw, sync);
+  const handleExploreDemo = () => setIsOnboardingOpen(false);
 
   // Parse URL Hash on initial load and handle back/forward navigation
   useEffect(() => {
@@ -276,11 +237,12 @@ function AppContent() {
         if (chip) setActiveChip(chip);
 
         const playerName = params.get('player');
-        if (playerName && allPlayersData && allPlayersData.length > 0) {
-          const matched = allPlayersData.find(
-            p => (p.web_name || '').toLowerCase() === playerName.toLowerCase()
-          );
-          if (matched) setInspectedPlayer(matched);
+        if (playerName) {
+          loadJson('players_full').then(players => {
+            if (window.location.hash.slice(1).replace(/^\//, '') !== hashStr) return;
+            const matched = players.find(p => p.web_name?.toLowerCase() === playerName.toLowerCase());
+            if (matched) setInspectedPlayer(matched);
+          }).catch(() => toast({ body: 'Unable to load player data.', type: 'warning' }));
         }
       }
     };
@@ -288,10 +250,11 @@ function AppContent() {
     parseHash();
     window.addEventListener('hashchange', parseHash);
     return () => window.removeEventListener('hashchange', parseHash);
-  }, [allPlayersData]);
+  }, [toast]);
 
   // Sync state changes to URL Hash
   const handleTabChange = (newTab) => {
+    setFailedGw(null);
     setActiveTab(newTab);
     const hashRoute = TAB_TO_HASH[newTab] || 'lineup';
     const chipQuery = activeChip !== 'none' ? `?chip=${activeChip}` : '';
@@ -446,9 +409,9 @@ function AppContent() {
         activeTab={activeTab}
         setActiveTab={handleTabChange}
         liveData={liveData}
-        selectedGw={selectedGw}
-        availableGameweeks={availableGameweeks}
-        onSelectGw={handleSelectGw}
+        selectedGw={pendingGw ?? selectedGw}
+        availableGameweeks={availableGameweeks.includes(selectedGw) ? availableGameweeks : [...availableGameweeks, selectedGw]}
+        onSelectGw={selectMatchday}
         onOpenSyncModal={() => setIsSyncModalOpen(true)}
         activeChip={activeChip}
         freeTransfers={freeTransfers}
@@ -468,12 +431,16 @@ function AppContent() {
 
       {/* Main Analytical Viewports */}
       <main id="main-content" className="main-content" tabIndex={-1}>
-        {isDataLoading && (!allPlayersData || allPlayersData.length === 0) ? (
+        {failedGw !== null ? (
+          <LoadError retry={() => selectMatchday(failedGw)} />
+        ) : error ? (
+          <LoadError retry={retry} />
+        ) : isLoading || pendingGw !== null ? (
           <div style={{ padding: '32px', maxWidth: '1200px', margin: '0 auto' }}>
-            <Skeleton height={300} radius={2} />
+            <div className="skeleton" aria-busy="true" style={{ height: 300 }} />
           </div>
         ) : (
-          <>
+          <Suspense fallback={<div className="skeleton" aria-busy="true" style={{ height: 300 }} />}>
             {/* View 1: Tactical Pitch & Matchday Projections */}
             {activeTab === 'pitch' && (
               <ErrorBoundary componentName="Tactical Pitch">
@@ -482,7 +449,6 @@ function AppContent() {
                     liveData={liveData}
                     starters={starters}
                     bench={bench}
-                    allPlayersData={allPlayersData}
                     selectedSwapPlayer={selectedSwapPlayer}
                     setSelectedSwapPlayer={setSelectedSwapPlayer}
                     onSwapPlayers={handleSwapPlayers}
@@ -515,12 +481,8 @@ function AppContent() {
                     roadmap={liveData?.multi_horizon_roadmap || liveData?.multi_horizon_plan || liveData?.transfer_roadmap || []}
                     squadPlayers={[...(starters || []), ...(bench || [])]}
                     allPlayers={allPlayersData}
-                    fixturesData={fixturesData}
                     liveData={liveData}
                     onInspectPlayer={handleInspectPlayer}
-                    onOpenFixture={handleOpenFixtureDrawer}
-                    activeChip={activeChip}
-                    onSelectChip={handleChipChange}
                   />
                 </div>
               </ErrorBoundary>
@@ -533,7 +495,6 @@ function AppContent() {
                   <RivalThreatMatrix
                     managerProfile={liveData?.manager_profile || liveData?.manager}
                     starters={starters.length ? starters : (liveData?.starters || [])}
-                    bench={bench.length ? bench : (liveData?.bench || [])}
                     allPlayers={allPlayersData}
                     liveData={liveData}
                     onInspectPlayer={handleInspectPlayer}
@@ -547,8 +508,8 @@ function AppContent() {
               <ErrorBoundary componentName="Fixture Heatmap">
                 <div className="surface-scope-fixtures" role="tabpanel" id="panel-fixtures" aria-labelledby="tab-fixtures">
                   <FixtureHeatmap
-                    fixturesData={fixturesData}
-                    teamsData={teamsData}
+                    fixturesData={data.fixtures_all}
+                    teamsData={data.teams_all}
                     onOpenFixture={handleOpenFixtureDrawer}
                     selectedGw={selectedGw}
                   />
@@ -574,6 +535,7 @@ function AppContent() {
               <ErrorBoundary componentName="Mathematical Studio">
                 <div className="surface-scope-studio" role="tabpanel" id="panel-math" aria-labelledby="tab-math">
                   <ComponentStudio
+                    accuracy={data.accuracy_metrics}
                     players={allPlayersData}
                     onInspectPlayer={handleInspectPlayer}
                   />
@@ -585,47 +547,59 @@ function AppContent() {
             {activeTab === 'vault' && (
               <ErrorBoundary componentName="Historical Vault">
                 <div className="surface-scope-vault" role="tabpanel" id="panel-vault" aria-labelledby="tab-vault">
-                  <HistoricalVault />
+                  <HistoricalVault vaultData={data.historical_vault} />
                 </div>
               </ErrorBoundary>
             )}
-          </>
+          </Suspense>
         )}
       </main>
 
       {/* Onboarding Gateway Modal for First-Time Visitors */}
-      <OnboardingModal
-        isOpen={isOnboardingOpen}
-        onClose={() => setIsOnboardingOpen(false)}
-        onSyncSuccess={handleLiveSyncSuccess}
-        onExploreDemo={handleExploreDemo}
-      />
+      <ErrorBoundary componentName="Onboarding">
+        <OnboardingModal
+          isOpen={isOnboardingOpen}
+          onClose={() => setIsOnboardingOpen(false)}
+          onSyncSuccess={handleLiveSyncSuccess}
+          onExploreDemo={handleExploreDemo}
+        />
+      </ErrorBoundary>
 
       {/* 1-Click Live Team Sync Modal */}
-      <LiveTeamSyncModal
-        isOpen={isSyncModalOpen}
-        onClose={() => setIsSyncModalOpen(false)}
-        currentProfile={liveData.manager_profile}
-        onSyncSuccess={handleLiveSyncSuccess}
-      />
+      <ErrorBoundary componentName="Team Sync">
+        <LiveTeamSyncModal
+          isOpen={isSyncModalOpen}
+          onClose={() => setIsSyncModalOpen(false)}
+          currentProfile={liveData.manager_profile}
+          onSyncSuccess={handleLiveSyncSuccess}
+        />
+      </ErrorBoundary>
 
       {/* Dixon-Coles Fixture Probability Drawer */}
-      <FixtureProbabilityDrawer
-        isOpen={isFixtureDrawerOpen}
-        onClose={handleCloseFixtureDrawer}
-        fixtureData={activeDrawerFixture}
-        dixonColesList={liveData.dixon_coles_fixtures || []}
-      />
+      <ErrorBoundary componentName="Fixture Probability">
+        <FixtureProbabilityDrawer
+          isOpen={isFixtureDrawerOpen}
+          onClose={handleCloseFixtureDrawer}
+          fixtureData={activeDrawerFixture}
+          dixonColesList={liveData.dixon_coles_fixtures || []}
+        />
+      </ErrorBoundary>
 
       {/* 11-Component Player DNA Modal with Lazy-Load Suspense */}
       {inspectedPlayer && (
-        <Suspense fallback={<div className="modal-overlay"><div className="modal-content"><Skeleton height={400} radius={2} /></div></div>}>
-          <PlayerDNAInspector
-            player={inspectedPlayer}
-            onClose={handleCloseInspect}
-          />
+        <Suspense fallback={<div className="modal-overlay"><div className="modal-content"><div className="skeleton" aria-busy="true" style={{ height: 400 }} /></div></div>}>
+          <ErrorBoundary componentName="Player DNA">
+            <PlayerDNAInspector
+              player={inspectedPlayer}
+              onClose={handleCloseInspect}
+            />
+          </ErrorBoundary>
         </Suspense>
       )}
+
+      <div className="matchday-notices" role="status">
+        {notices.map(({ body }, index) => <div key={index}>{body}</div>)}
+      </div>
 
       {/* Institutional Footer Navigation */}
       <Footer
@@ -636,9 +610,8 @@ function AppContent() {
 }
 
 export default function App() {
-  return (
-    <LayerProvider toast={{ position: 'bottomEnd', maxVisible: 3 }}>
-      <AppContent />
-    </LayerProvider>
-  );
+  const { data, error, retry } = useDataLoader('initial');
+  if (error) return <LoadError retry={retry} />;
+  if (!data) return <div className="skeleton" aria-busy="true" style={{ height: 300 }} />;
+  return <AppContent initialMatchday={data} />;
 }

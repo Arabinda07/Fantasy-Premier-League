@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import React, { useState } from 'react';
+import { ChoiceGroup, Choice } from './Controls';
 import TelemetryPopover from './TelemetryPopover.jsx';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer
@@ -13,7 +13,7 @@ import {
   ChartLine,
   Scales
 } from '@phosphor-icons/react';
-import TransferWorkbench from './TransferWorkbench';
+const TransferWorkbench = React.lazy(() => import('./TransferWorkbench'));
 
 const DEFAULT_5GW_ROADMAP = [
   { gw: 2, transfers_in: [], transfers_out: [], hits_taken: 0, net_xp: 64.72, bank: 0.0, ft_available: 1 },
@@ -28,13 +28,9 @@ export default function MultiGwPlanner({
   squadPlayers = [],
   allPlayers = [],
   allPlayersData = [],
-  fixturesData,
   liveData,
-  activeChip,
-  onSelectChip,
   onInspectPlayer,
   onCompareChange,
-  onOpenFixture,
 }) {
   const activeRoadmap = (roadmap && roadmap.length > 0)
     ? roadmap
@@ -61,17 +57,12 @@ export default function MultiGwPlanner({
   const startGw = activeRoadmap[0]?.gw || 2;
   const endGw = activeRoadmap[activeRoadmap.length - 1]?.gw || (startGw + Math.max(0, activeRoadmap.length - 1));
 
-  const [activeGwIndex, setActiveGwIndex] = useState(0);
+  const [selectedIndex, setActiveGwIndex] = useState(0);
   const [selectedTransferPair, setSelectedTransferPair] = useState(null);
   const [viewMode, setViewMode] = useState('both'); // 'both' | 'roadmap' | 'workbench'
   const [showChart, setShowChart] = useState(true);
 
-  // Sync active index if roadmap length changes
-  useEffect(() => {
-    if (activeGwIndex >= activeRoadmap.length) {
-      setActiveGwIndex(0);
-    }
-  }, [activeRoadmap, activeGwIndex]);
+  const activeGwIndex = selectedIndex < activeRoadmap.length ? selectedIndex : 0;
 
   // Compute multi-horizon totals & cumulative trajectory
   const trajectoryData = React.useMemo(() => {
@@ -103,32 +94,31 @@ export default function MultiGwPlanner({
             <span>GW{startGw}–GW{endGw} HORIZON</span>
           </div>
 
-          <SegmentedControl
+          <ChoiceGroup
             value={viewMode}
             onChange={setViewMode}
             label="Transfer Workspace Views"
-            size="sm"
-            className="wire-segments astryx-wire-segments font-mono"
+            className="wire-segments wire-options font-mono"
           >
-            <SegmentedControlItem
+            <Choice
               value="roadmap"
               label="5-Week Roadmap"
               icon={<CalendarCheck size={13} weight="bold" />}
               className="wire-segment font-mono"
             />
-            <SegmentedControlItem
+            <Choice
               value="workbench"
               label="Transfer Scout"
               icon={<Scales size={13} weight="bold" />}
               className="wire-segment font-mono"
             />
-            <SegmentedControlItem
+            <Choice
               value="both"
               label="Unified Canvas"
               icon={<ArrowsLeftRight size={13} weight="bold" />}
               className="wire-segment font-mono"
             />
-          </SegmentedControl>
+          </ChoiceGroup>
         </div>
 
         <div className="planner-control-right">

@@ -1,12 +1,6 @@
-import React, { useState } from 'react';
-import { Popover } from '@astryxdesign/core';
+import React, { useId, useState } from 'react';
 import { Info } from '@phosphor-icons/react';
 
-/**
- * Direction J Standard Telemetry Popover
- * Powered by @astryxdesign/core Popover (adaptive BottomSheet on compact touch screens,
- * anchored viewport-aware overlay on desktop, Escape/light-dismiss built in).
- */
 export default function TelemetryPopover({
   title,
   children,
@@ -17,10 +11,11 @@ export default function TelemetryPopover({
   groupClassName = 'telemetry-notes-group',
   popoverClassName = 'telemetry-popover-card font-mono'
 }) {
+  const id = useId();
   const [isOpen, setIsOpen] = useState(false);
 
   const popoverContent = (
-    <div className="astryx-telemetry-popover-inner">
+    <div className="telemetry-popover-inner">
       {title && (
         <h3 className="telemetry-popover-title">
           {title}
@@ -34,19 +29,8 @@ export default function TelemetryPopover({
 
   return (
     <div className={groupClassName}>
-      <Popover
-        isOpen={isOpen}
-        onOpenChange={setIsOpen}
-        placement="below"
-        alignment="end"
-        presentation="adaptive"
-        width={320}
-        padding={3}
-        label={typeof title === 'string' ? title : triggerLabel}
-        className={`astryx-telemetry-popover ${popoverClassName}`}
-        content={popoverContent}
-      >
-        <button
+      <button
+          popoverTarget={id}
           type="button"
           className={`${triggerClassName} ${isOpen ? 'active' : ''}`}
           title={triggerTitle || `Click to view ${triggerLabel}`}
@@ -54,7 +38,11 @@ export default function TelemetryPopover({
           {TriggerIcon && <TriggerIcon size={13} weight="bold" />}
           <span>{triggerLabel}</span>
         </button>
-      </Popover>
+      <div id={id} popover="auto" role="dialog" aria-label={typeof title === 'string' ? title : triggerLabel}
+        className={`telemetry-popup ${popoverClassName}`}
+        onToggle={event => setIsOpen(event.newState === 'open')}>
+        {popoverContent}
+      </div>
     </div>
   );
 }

@@ -1,15 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Dialog } from '@astryxdesign/core';
+import React, { useState } from 'react';
+import { Dialog } from './Controls';
 import {
-  SoccerBall,
   ArrowsClockwise,
   ArrowSquareOut,
   Question,
-  CaretDown,
   CaretRight,
-  X,
   WarningCircle,
-  CheckCircle,
   Eye,
   Lightning
 } from '@phosphor-icons/react';
@@ -27,20 +23,6 @@ export default function OnboardingModal({
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState('');
   const [error, setError] = useState(null);
-  const modalRef = useRef(null);
-
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -87,6 +69,8 @@ export default function OnboardingModal({
 
       setLoadingStep('Finding your optimal starting XI and captain pick...');
 
+      if (onSyncSuccess && !await onSyncSuccess(data)) return;
+
       // Save to localStorage
       try {
         localStorage.setItem('fpl_synced_entry_id', cleanEntryId);
@@ -96,9 +80,6 @@ export default function OnboardingModal({
         console.warn('LocalStorage write failed:', storageErr);
       }
 
-      if (onSyncSuccess) {
-        onSyncSuccess(data);
-      }
       if (onClose) {
         onClose();
       }
@@ -128,16 +109,11 @@ export default function OnboardingModal({
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(600px, calc(100vw - 24px))"
-      className="astryx-onboarding-dialog"
       aria-labelledby="onboarding-title"
     >
       <div
-        ref={modalRef}
         className="modal-content onboarding-modal-content"
         tabIndex={-1}
         style={{ outline: 'none' }}

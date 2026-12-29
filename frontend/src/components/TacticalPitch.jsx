@@ -1,9 +1,12 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import { ChoiceGroup, Choice } from './Controls';
 import PlayerCard from './PlayerCard';
+import ErrorBoundary from './ErrorBoundary';
 import MatchdayHandoverModal from './MatchdayHandoverModal';
 import TransferBreakdownModal from './TransferBreakdownModal';
 import { formatFplPrice, AUTO_SUB_LABELS } from '../constants/copyTokens';
+import { loadJson } from '../utils/loadLatestMatchday.js';
+import { wildcardDirective } from '../utils/transferRationaleEngine.js';
 
 // Helper to extract numeric expected points from player
 const getPlayerXp = (p) => {
@@ -82,7 +85,6 @@ export default function TacticalPitch({
   liveData,
   starters = [],
   bench = [],
-  allPlayersData = [],
   selectedPlayer,
   selectedSwapPlayer,
   setSelectedSwapPlayer,
@@ -225,6 +227,18 @@ export default function TacticalPitch({
     [effectiveActionSummary, liveData]
   );
 
+  // Transfer targets are outside the squad. Look them up without holding back the pitch.
+  const [allPlayers, setAllPlayers] = useState([]);
+  useEffect(() => {
+    if (transferPairs.length === 0) return;
+    let current = true;
+    loadJson('players_full').then(
+      players => { if (current) setAllPlayers(players); },
+      error => console.warn('Transfer details unavailable:', error),
+    );
+    return () => { current = false; };
+  }, [transferPairs]);
+
   // Structured recommendation for the breakdown and handover modals
   const resolvedTransferRecommendation = useMemo(() => {
     if (!effectiveActionSummary) return null;
@@ -233,7 +247,7 @@ export default function TacticalPitch({
     if (transferPairs.length > 0) {
       const topPair = transferPairs[0];
       const allKnown = [
-        ...(allPlayersData || []),
+        ...allPlayers,
         ...displayStarters,
         ...displayBench,
         ...(liveData?.all_players || [])
@@ -248,9 +262,9 @@ export default function TacticalPitch({
 
       const foundIn = findP(topPair.in);
       const foundOut = findP(topPair.out);
+      if (!foundIn || !foundOut) return null;
 
       const fixtureOf = (player) => {
-        if (!player) return { fixture: '', fdr: null };
         if (player.next_opponent || player.fixture) {
           return { fixture: player.next_opponent || player.fixture, fdr: player.fdr || player.next_fdr || null };
         }
@@ -263,17 +277,17 @@ export default function TacticalPitch({
         return { fixture: '', fdr: null };
       };
 
-      const toSide = (found, fallbackName, costOf) => ({
-        name: found?.web_name || fallbackName,
-        team: found?.team || found?.team_name || '',
-        position: found?.position || '',
+      const toSide = (found, costOf) => ({
+        name: found.web_name,
+        team: found.team || found.team_name || '',
+        position: found.position || '',
         expected_points: getPlayerXp(found),
-        cost: found ? Number(costOf(found) || 0) : 0,
+        cost: Number(costOf(found) || 0),
         ...fixtureOf(found)
       });
 
-      const playerIn = toSide(foundIn, topPair.in, p => p.now_cost || p.cost);
-      const playerOut = toSide(foundOut, topPair.out, p => p.selling_price || p.now_cost || p.cost);
+      const playerIn = toSide(foundIn, p => p.now_cost || p.cost);
+      const playerOut = toSide(foundOut, p => p.selling_price || p.now_cost || p.cost);
 
       // Truth gate: the gain must agree with the two players actually displayed (same xP
       // basis). The parsed summary value can be computed on a different xP basis and
@@ -281,11 +295,9 @@ export default function TacticalPitch({
       // otherwise use the delta computed from the displayed players — including a
       // negative one, which a downgrade is allowed to be.
       let netGain = parseNetGain(effectiveActionSummary);
-      if (foundIn && foundOut) {
-        const shownDelta = Number((playerIn.expected_points - playerOut.expected_points).toFixed(2));
-        if (netGain == null || Math.abs(netGain - shownDelta) > 0.5) {
-          netGain = shownDelta;
-        }
+      const shownDelta = Number((playerIn.expected_points - playerOut.expected_points).toFixed(2));
+      if (netGain == null || Math.abs(netGain - shownDelta) > 0.5) {
+        netGain = shownDelta;
       }
 
       return {
@@ -301,7 +313,7 @@ export default function TacticalPitch({
       return { isRollFt: true, playerIn: null, playerOut: null, netGain: 0, costDelta: 0 };
     }
     return null;
-  }, [effectiveActionSummary, transferPairs, liveData, allPlayersData, displayStarters, displayBench]);
+  }, [effectiveActionSummary, transferPairs, liveData, allPlayers, displayStarters, displayBench]);
 
   // Plain-language directive for the recommended move
   const directive = useMemo(() => {
@@ -320,9 +332,8 @@ export default function TacticalPitch({
         detail: [gain != null ? `${gain > 0 ? '+' : ''}${gain.toFixed(1)} pts projected gain` : null, priceAlert].filter(Boolean).join(' · ')
       };
     }
-    if (str.toLowerCase().includes('wildcard')) {
-      return { action: 'Play your Wildcard', detail: 'A full squad rebuild beats piecemeal transfers this week' };
-    }
+    const wildcard = wildcardDirective(str);
+    if (wildcard) return wildcard;
     if (includesAny(str, ROLL_PHRASES)) {
       return { action: 'Save your free transfer', detail: 'Roll it to have more free transfers in coming gameweeks' };
     }
@@ -445,15 +456,14 @@ export default function TacticalPitch({
           {canAct && (
             <div className="wire-control-item wire-control-item-strategy">
               <span className="wire-control-label">Goal</span>
-              <SegmentedControl
+              <ChoiceGroup
                 value={strategy}
                 onChange={onSelectStrategy}
                 label="Tactical goal"
-                size="sm"
-                className="wire-segments astryx-wire-segments"
+                className="wire-segments wire-options"
               >
                 {STRATEGY_OPTIONS.map(opt => (
-                  <SegmentedControlItem
+                  <Choice
                     key={opt.id}
                     value={opt.id}
                     label={opt.label}
@@ -461,7 +471,7 @@ export default function TacticalPitch({
                     className="wire-segment"
                   />
                 ))}
-              </SegmentedControl>
+              </ChoiceGroup>
             </div>
           )}
         </div>
@@ -571,14 +581,17 @@ export default function TacticalPitch({
                     )}
                     {directive.detail && <p className="wire-directive-detail font-mono">{directive.detail}</p>}
                     <div className="wire-directive-links">
-                      <button
-                        type="button"
-                        className="wire-link"
-                        onClick={() => setIsBreakdownOpen(true)}
-                        title="See why this move is recommended"
-                      >
-                        See the reasoning <span className="wire-link-arrow">→</span>
-                      </button>
+                      {(directive.pairs || resolvedTransferRecommendation) && (
+                        <button
+                          type="button"
+                          className="wire-link"
+                          disabled={!resolvedTransferRecommendation}
+                          onClick={() => setIsBreakdownOpen(true)}
+                          title="See why this move is recommended"
+                        >
+                          See the reasoning <span className="wire-link-arrow">→</span>
+                        </button>
+                      )}
                       {canAct && onNavigateTab && (
                         <button
                           type="button"
@@ -690,31 +703,32 @@ export default function TacticalPitch({
         </aside>
       </div>
 
-      <MatchdayHandoverModal
-        isOpen={isHandoverOpen}
-        onClose={() => setIsHandoverOpen(false)}
-        onConfirmLock={() => {
-          if (onConfirmLockLineup) onConfirmLockLineup();
-        }}
-        liveData={liveData}
-        starters={displayStarters}
-        bench={displayBench}
-        managerId={manager?.entry_id}
-        managerName={manager?.manager_name}
-        teamName={manager?.team_name}
-        freeTransfers={freeTransfers}
-        isLocked={isLineupLocked}
-        recommendedTransfer={resolvedTransferRecommendation}
-      />
+      <ErrorBoundary componentName="Matchday Handover">
+        <MatchdayHandoverModal
+          isOpen={isHandoverOpen}
+          onClose={() => setIsHandoverOpen(false)}
+          onConfirmLock={() => {
+            if (onConfirmLockLineup) onConfirmLockLineup();
+          }}
+          liveData={liveData}
+          starters={displayStarters}
+          bench={displayBench}
+          managerId={manager?.entry_id}
+          freeTransfers={freeTransfers}
+          isLocked={isLineupLocked}
+          recommendedTransfer={resolvedTransferRecommendation}
+        />
+      </ErrorBoundary>
 
-      <TransferBreakdownModal
-        isOpen={isBreakdownOpen}
-        onClose={() => setIsBreakdownOpen(false)}
-        managerId={manager?.entry_id}
-        gameweek={gameweek}
-        recommendedTransfer={resolvedTransferRecommendation}
-        bank={bank}
-      />
+      <ErrorBoundary componentName="Transfer Breakdown">
+        <TransferBreakdownModal
+          isOpen={isBreakdownOpen}
+          onClose={() => setIsBreakdownOpen(false)}
+          gameweek={gameweek}
+          recommendedTransfer={resolvedTransferRecommendation}
+          bank={bank}
+        />
+      </ErrorBoundary>
     </div>
   );
 }

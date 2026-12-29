@@ -1,32 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Dialog, SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import React, { useState } from 'react';
+import { Dialog, ChoiceGroup, Choice } from './Controls';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Legend
 } from 'recharts';
 import {
   X,
-  ChartBar,
-  Polygon
 } from '@phosphor-icons/react';
 import { getPenaltyTierForTeam, getCaptaincyConfidenceTier } from '../constants/copyTokens';
 
 export default function PlayerDNAInspector({ player, onClose }) {
   const [activeView, setActiveView] = useState('chart'); // 'chart' | 'radar'
-  const modalRef = useRef(null);
-
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!player) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [player]);
 
   if (!player) return null;
 
@@ -132,16 +116,11 @@ export default function PlayerDNAInspector({ player, onClose }) {
   return (
     <Dialog
       isOpen={Boolean(player)}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(680px, calc(100vw - 24px))"
-      className="astryx-dna-dialog"
       aria-labelledby="dna-modal-title"
     >
       <div
-        ref={modalRef}
         className="modal-content"
         tabIndex={-1}
         style={{ maxWidth: '680px', outline: 'none' }}
@@ -173,24 +152,23 @@ export default function PlayerDNAInspector({ player, onClose }) {
           <span className="dna-switcher-title font-mono">
             {activeView === 'chart' ? 'Expected Points Breakdown' : 'Player Strengths vs League Average'}
           </span>
-          <SegmentedControl
+          <ChoiceGroup
             value={activeView}
             onChange={setActiveView}
             label="Player DNA View"
-            size="sm"
-            className="wire-segments astryx-wire-segments font-mono"
+            className="wire-segments wire-options font-mono"
           >
-            <SegmentedControlItem
+            <Choice
               value="chart"
               label="Points Breakdown"
               className="wire-segment font-mono"
             />
-            <SegmentedControlItem
+            <Choice
               value="radar"
               label="Attribute Radar"
               className="wire-segment font-mono"
             />
-          </SegmentedControl>
+          </ChoiceGroup>
         </div>
 
         {/* Chart / Radar View */}

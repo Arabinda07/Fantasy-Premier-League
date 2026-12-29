@@ -17,6 +17,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
+    if (!import.meta.env.DEV) return;
     console.error(`[ErrorBoundary] Caught error in ${this.props.componentName || 'Component'}:`, error, errorInfo);
     this.setState({ errorInfo });
   }
@@ -42,7 +43,7 @@ export class ErrorBoundary extends Component {
               </div>
             </div>
 
-            {this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <div className="error-details font-mono">
                 <p className="error-message">{this.state.error.toString()}</p>
                 {this.state.errorInfo && (

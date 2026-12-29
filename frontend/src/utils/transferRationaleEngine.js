@@ -221,3 +221,17 @@ export function generateTransferRationale({
     }
   ];
 }
+
+/**
+ * Wildcard advice from the solver's leading instruction. Other summaries can
+ * mention the Wildcard in passing, so the word alone is not advice to play it.
+ */
+export function wildcardDirective(summary) {
+  if (/^ACTIVATE WILDCARD/i.test(summary)) {
+    return { action: 'Play your Wildcard', detail: 'A full squad rebuild beats piecemeal transfers this week' };
+  }
+  if (/^HOLD WILDCARD/i.test(summary)) {
+    return { action: 'Hold your Wildcard', detail: 'Use free transfers to move money from your bench into your starting XI' };
+  }
+  return null;
+}

@@ -11,7 +11,7 @@ import sys
 def enrich_player_costs(season: str = "2026-27") -> bool:
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     players_raw_path = os.path.join(repo_root, "data", season, "players_raw.csv")
-    players_full_path = os.path.join(repo_root, "frontend", "src", "data", "players_full.json")
+    players_full_path = os.path.join(repo_root, "frontend", "public", "data", "players_full.json")
 
     if not os.path.exists(players_raw_path):
         print(f"[WARN] players_raw.csv not found at: {players_raw_path}")

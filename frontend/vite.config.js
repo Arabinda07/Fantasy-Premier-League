@@ -2,8 +2,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 const apiMiddleware = async (req, res, next) => {
-  const url = req.url || '';
-  if (url.startsWith('/api/sync')) {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/sync') {
+    req.query = Object.fromEntries(url.searchParams);
+    if (url.searchParams.getAll('entry_id').length > 1) req.query.entry_id = '';
     res.status = (code) => {
       res.statusCode = code;
       return res;
@@ -20,29 +22,7 @@ const apiMiddleware = async (req, res, next) => {
       console.error('[Vite Dev /api/sync Error]:', err);
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ success: false, error: 'SERVER_ERROR', message: err.message }));
-    }
-    return;
-  }
-
-  if (url.startsWith('/api/fpl')) {
-    res.status = (code) => {
-      res.statusCode = code;
-      return res;
-    };
-    res.json = (data) => {
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify(data));
-      return res;
-    };
-    try {
-      const { default: fplHandler } = await import('../api/fpl.js');
-      await fplHandler(req, res);
-    } catch (err) {
-      console.error('[Vite Dev /api/fpl Error]:', err);
-      res.statusCode = 500;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ success: false, error: 'SERVER_ERROR', message: err.message }));
+      res.end(JSON.stringify({ success: false, error: 'SERVER_ERROR', message: 'An unexpected error occurred while syncing with FPL servers.' }));
     }
     return;
   }
@@ -65,33 +45,18 @@ function apiDevServerPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), apiDevServerPlugin()],
-  base: './',
+  base: '/',
   build: {
-    chunkSizeWarningLimit: 1200,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
-              return 'vendor-react';
-            }
-            if (id.includes('@phosphor-icons/react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('recharts') || id.includes('d3-')) {
-              return 'vendor-charts';
-            }
-            return 'vendor-misc';
-          }
-          if (id.includes('players_full.json')) {
-            return 'data-players';
-          }
-          if (id.includes('fixtures_all.json')) {
-            return 'data-fixtures';
-          }
-          if (id.includes('teams_all.json')) {
-            return 'data-teams';
-          }
+        // Shared React imports must stay outside the lazy chart chunk.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'vendor-icons', test: /[\\/]@phosphor-icons[\\/]react[\\/]/ },
+            { name: 'vendor-charts', test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/ },
+          ],
         },
       },
     },

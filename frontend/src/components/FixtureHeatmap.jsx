@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
-import { GridNine, Info, Sparkle } from '@phosphor-icons/react';
+import { ChoiceGroup, Choice } from './Controls';
+import { GridNine, Info } from '@phosphor-icons/react';
 import TelemetryPopover from './TelemetryPopover.jsx';
+
+const EMPTY = [];
 
 export default function FixtureHeatmap({
   fixtures,
@@ -14,8 +16,8 @@ export default function FixtureHeatmap({
 }) {
   const [horizon, setHorizon] = useState('5');
 
-  const activeFixtures = fixtures || fixturesData || [];
-  const activeTeams = teams || teamsData || [];
+  const activeFixtures = fixtures || fixturesData || EMPTY;
+  const activeTeams = teams || teamsData || EMPTY;
   const handleOpen = onOpenFixture || onOpenMatchup;
   const currentGw = Number(selectedGw || 2);
   const effectiveWindow = horizon === 'all' ? 5 : Number(horizon);
@@ -150,15 +152,14 @@ export default function FixtureHeatmap({
 
         <div className="ticker-window-controls" role="group" aria-label="Select fixture planning horizon">
           <span className="ticker-window-label font-mono">HORIZON:</span>
-          <SegmentedControl
+          <ChoiceGroup
             value={horizon}
             onChange={setHorizon}
             label="Planning Horizon"
-            size="sm"
-            className="wire-segments astryx-wire-segments font-mono"
+            className="wire-segments wire-options font-mono"
           >
             {horizonOptions.map(h => (
-              <SegmentedControlItem
+              <Choice
                 key={h.id}
                 value={h.id}
                 label={h.label}
@@ -166,7 +167,7 @@ export default function FixtureHeatmap({
                 className="wire-segment font-mono"
               />
             ))}
-          </SegmentedControl>
+          </ChoiceGroup>
         </div>
       </div>
 

@@ -622,7 +622,7 @@ if __name__ == '__main__':
     parser.add_argument('--db-path', default='data/pl_history.db', help="Path to SQLite database")
     parser.add_argument('--include-active', action='store_true', help="Include 2026-27 season")
     parser.add_argument('--skip-gws', action='store_true', help="Skip matchday logs (faster, smaller DB)")
-    parser.add_argument('--export-json', default='frontend/src/data/historical_vault.json', help="Path to export frontend vault JSON (pass empty string to disable)")
+    parser.add_argument('--export-json', default='frontend/public/data/historical_vault.json', help="Path to export frontend vault JSON (pass empty string to disable)")
     args = parser.parse_args()
 
     export_json = (REPO_ROOT / args.export_json) if args.export_json else None

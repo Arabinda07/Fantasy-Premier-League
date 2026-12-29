@@ -109,7 +109,7 @@ def test_historical_club_assignments():
 def test_historical_vault_json_sync():
     """Verify that frontend historical_vault.json is synchronized with accurate team mappings."""
     import json
-    json_path = REPO_ROOT / "frontend" / "src" / "data" / "historical_vault.json"
+    json_path = REPO_ROOT / "frontend" / "public" / "data" / "historical_vault.json"
     assert json_path.is_file(), f"Historical vault JSON not found at {json_path}"
 
     with open(json_path, 'r', encoding='utf-8') as f:

@@ -2692,12 +2692,7 @@
     }
   ],
   "guardrail_audit": {
-    "status": "PASSED",
-    "severity_score": 0.0,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "health_score": 100,
-    "message": "All Mathematical & Tactical Guardrails Passed (100% Health)"
+    "status": "UNVERIFIED"
   },
   "auto_sub_weights": {
     "sub_1": 0.7,

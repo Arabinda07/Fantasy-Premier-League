@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Dialog } from '@astryxdesign/core';
+import React, { useState } from 'react';
+import { Dialog } from './Controls';
 import {
   ArrowsClockwise,
   X,
@@ -7,7 +7,6 @@ import {
   WarningCircle,
   SoccerBall,
   UsersThree,
-  ArrowSquareOut
 } from '@phosphor-icons/react';
 
 export default function LiveTeamSyncModal({
@@ -26,20 +25,6 @@ export default function LiveTeamSyncModal({
   const [loadingStep, setLoadingStep] = useState('');
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
-  const modalRef = useRef(null);
-
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -84,6 +69,8 @@ export default function LiveTeamSyncModal({
         }
       }
 
+      if (onSyncSuccess && !await onSyncSuccess(data)) return;
+
       // Save to localStorage
       try {
         localStorage.setItem('fpl_synced_entry_id', cleanEntryId);
@@ -92,9 +79,6 @@ export default function LiveTeamSyncModal({
         console.warn('LocalStorage write failed:', err);
       }
 
-      if (onSyncSuccess) {
-        onSyncSuccess(data);
-      }
 
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -123,16 +107,11 @@ export default function LiveTeamSyncModal({
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(600px, calc(100vw - 24px))"
-      className="astryx-sync-dialog"
       aria-labelledby="sync-modal-title"
     >
       <div
-        ref={modalRef}
         className="modal-content sync-modal-content"
         tabIndex={-1}
         style={{ outline: 'none' }}

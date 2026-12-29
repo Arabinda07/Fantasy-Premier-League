@@ -1,5 +1,5 @@
 /**
- * Mock & Contract Test for Vercel Serverless Sync & Proxy Endpoints
+ * Mock & Contract Test for Vercel Serverless Sync Endpoint
  * 
  * Verifies CORS headers, OPTIONS preflight, error handling (400, 404, 503),
  * and handler response contracts without needing active network access.
@@ -9,7 +9,6 @@
 
 import assert from 'node:assert';
 import syncHandler from '../api/sync.js';
-import fplProxyHandler from '../api/fpl.js';
 
 console.log('🧪 Starting Serverless API Contract Test Suite...\n');
 
@@ -65,17 +64,40 @@ assert.strictEqual(resInvalid.body.error, 'INVALID_ENTRY_ID');
 console.log('  ✔ Invalid entry ID triggers 400 Bad Request response.\n');
 
 // ---------------------------------------------------------------------------
-// Test 3: Missing Path on /api/fpl (400 Bad Request)
-// ---------------------------------------------------------------------------
-console.log('▶ Test 3: Missing Path on /api/fpl (400)');
-const reqNoPath = { method: 'GET', query: {}, url: '/api/fpl' };
-const resNoPath = createMockRes();
+// Rejected requests must never reach FPL.
+assert.equal(resOptions.headers['access-control-allow-credentials'], undefined);
+for (const method of ['POST', 'DELETE', 'PUT', 'PATCH', 'HEAD']) {
+  const res = createMockRes();
+  await syncHandler({ method }, res);
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.headers.allow, 'GET, OPTIONS');
+}
+for (const entry_id of ['', '0', '-3', '12abc', ' 4', '3.1', '1e3', ['1'], '9007199254740992']) {
+  const res = createMockRes();
+  await syncHandler({ method: 'GET', query: { entry_id } }, res);
+  assert.equal(res.statusCode, 400);
+}
 
-await fplProxyHandler(reqNoPath, resNoPath);
-assert.strictEqual(resNoPath.statusCode, 400);
-assert.strictEqual(resNoPath.body.success, false);
-assert.strictEqual(resNoPath.body.error, 'MISSING_PATH');
-console.log('  ✔ /api/fpl validates missing path parameter.\n');
+const request = { method: 'GET', query: { entry_id: '42' } };
+const originalFetch = globalThis.fetch;
+try {
+  globalThis.fetch = async url => Response.json(url.endsWith('/transfers/') ? [] : { current_event: 1, picks: [] });
+  const res = createMockRes();
+  await syncHandler(request, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['cache-control'], 'public, s-maxage=60, stale-while-revalidate=120');
+  assert.equal(res.headers['access-control-allow-credentials'], undefined);
+  for (const status of [404, 503, 500]) {
+    globalThis.fetch = async () => new Response(null, { status });
+    const failure = createMockRes();
+    await syncHandler(request, failure);
+    assert.equal(failure.statusCode, status);
+    assert.ok(!failure.body.message.includes('FPL_HTTP_500'));
+    assert.equal(failure.headers['cache-control'], undefined);
+  }
+} finally {
+  globalThis.fetch = originalFetch;
+}
 
 console.log('================================================================');
 console.log('🎉 ALL SERVERLESS API CONTRACT TESTS PASSED CLEANLY.');

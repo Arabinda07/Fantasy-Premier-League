@@ -1,25 +1,20 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import React, { useState, useMemo } from 'react';
+import { ChoiceGroup, Choice } from './Controls';
 import TelemetryPopover from './TelemetryPopover.jsx';
 import { SCORING_COMPONENTS } from '../constants/copyTokens';
 import {
-  Flask,
   SlidersHorizontal,
   Lightning,
   ChartLine,
   ShieldCheck,
-  CheckCircle,
   CaretLeft,
   CaretRight,
   CaretDoubleLeft,
   CaretDoubleRight,
   Target,
   MagnifyingGlass,
-  Funnel,
   X,
-  Info
 } from '@phosphor-icons/react';
-import accuracyMetricsData from '../data/accuracy_metrics.json';
 
 // Positional baseline rates (league averages per 90)
 const POSITIONAL_BASELINES = {
@@ -29,34 +24,7 @@ const POSITIONAL_BASELINES = {
   FWD: { label: 'Forwards', xG90: 0.42, xA90: 0.16, cleanSheet: 0.00, savePts90: 0.00, bonus90: 0.55 },
 };
 
-// Live Accuracy & Calibration Metrics (from model/accuracy_tracker.py via accuracy_metrics.json)
-const ACCURACY_DATA = {
-  overall_mae: accuracyMetricsData?.overall_mae ?? 1.05,
-  overall_rmse: accuracyMetricsData?.overall_rmse ?? 2.15,
-  starters_mae: accuracyMetricsData?.starters_mae ?? 1.88,
-  starters_rmse: accuracyMetricsData?.starters_rmse ?? 2.96,
-  rank_correlation: accuracyMetricsData?.rank_correlation ?? 0.571,
-  brier_score_cs: accuracyMetricsData?.brier_score_cs ?? 0.198,
-  evaluated_gw: accuracyMetricsData?.evaluated_gw ?? 1,
-  positional: (accuracyMetricsData?.positional && accuracyMetricsData.positional.length > 0)
-    ? accuracyMetricsData.positional
-    : [
-        { pos: 'GK', count: 67, mae: 0.70, rmse: 1.51, meanPred: 1.08, meanAct: 1.03, bias: 0.05, status: 'CALIBRATED' },
-        { pos: 'DEF', count: 205, mae: 1.21, rmse: 2.39, meanPred: 1.52, meanAct: 1.66, bias: -0.14, status: 'CALIBRATED' },
-        { pos: 'MID', count: 269, mae: 1.01, rmse: 2.17, meanPred: 1.45, meanAct: 1.65, bias: -0.20, status: 'CALIBRATED' },
-        { pos: 'FWD', count: 73, mae: 1.04, rmse: 1.81, meanPred: 1.66, meanAct: 1.29, bias: 0.37, status: 'OVER_PROJECTED' },
-      ],
-  outliers: (accuracyMetricsData?.outliers && accuracyMetricsData.outliers.length > 0)
-    ? accuracyMetricsData.outliers
-    : [
-        { player: 'Hinshelwood', team: 'Brighton', pos: 'DEF', pred: 2.95, actual: 16, diff: '+13.1', reason: 'High conversion or unexpected haul' },
-        { player: 'Mendy', team: 'Hull City', pos: 'MID', pred: 2.21, actual: 15, diff: '+12.8', reason: 'High conversion or unexpected haul' },
-        { player: 'De Cuyper', team: 'Brighton', pos: 'DEF', pred: 4.51, actual: 17, diff: '+12.5', reason: 'High conversion or unexpected haul' },
-        { player: 'Haaland', team: 'Man City', pos: 'FWD', pred: 7.06, actual: 2, diff: '-5.1', reason: 'Tactical substitution or match blank' },
-      ]
-};
-
-export default function ComponentStudio({ players, onInspectPlayer }) {
+export default function ComponentStudio({ players, onInspectPlayer, accuracy }) {
   const [subView, setSubView] = useState('sandbox'); // 'sandbox' | 'scorecard'
   const [priorMinutes, setPriorMinutes] = useState(500); // M0 prior minutes
   const [homeAdvantage, setHomeAdvantage] = useState(1.10); // Home multiplier
@@ -178,35 +146,34 @@ export default function ComponentStudio({ players, onInspectPlayer }) {
       {/* Institutional Forecaster Control Deck (52px Header) */}
       <div className="forecaster-control-deck" role="region" aria-label="Points Forecaster Controls">
         <div className="forecaster-control-left">
-          <SegmentedControl
+          <ChoiceGroup
             value={subView}
             onChange={setSubView}
             label="Forecaster Views"
-            size="sm"
-            className="wire-segments astryx-wire-segments font-mono"
+            className="wire-segments wire-options font-mono"
           >
-            <SegmentedControlItem
+            <Choice
               value="sandbox"
               label="Formula Sandbox"
               icon={<SlidersHorizontal size={13} weight="bold" />}
               className="wire-segment font-mono"
             />
-            <SegmentedControlItem
+            <Choice
               value="scorecard"
               label="Accuracy Scorecard"
               icon={<ChartLine size={13} weight="bold" />}
               className="wire-segment font-mono"
             />
-          </SegmentedControl>
+          </ChoiceGroup>
 
           <div className="forecaster-telemetry-chips">
             <div className="wire-telemetry-chip font-mono" title="Spearman rank correlation across Premier League starters">
               <span className="telemetry-chip-label">RANK ACC:</span>
-              <span className="telemetry-chip-val">+{ACCURACY_DATA.rank_correlation}</span>
+              <span className="telemetry-chip-val">+{accuracy.rank_correlation}</span>
             </div>
             <div className="wire-telemetry-chip font-mono" title="Average points margin per starter playing 60+ minutes">
               <span className="telemetry-chip-label">MARGIN:</span>
-              <span className="telemetry-chip-val">±{ACCURACY_DATA.starters_mae} pts</span>
+              <span className="telemetry-chip-val">±{accuracy.starters_mae} pts</span>
             </div>
             <div className="wire-telemetry-chip font-mono" title={`${SCORING_COMPONENTS.official_count} key scoring factors evaluated`}>
               <span className="telemetry-chip-label">FACTORS:</span>
@@ -576,15 +543,15 @@ export default function ComponentStudio({ players, onInspectPlayer }) {
             <div className="forecaster-telemetry-chips">
               <div className="wire-telemetry-chip font-mono">
                 <span className="telemetry-chip-label">STARTER MAE:</span>
-                <span className="telemetry-chip-val font-mono">±{ACCURACY_DATA.starters_mae} pts</span>
+                <span className="telemetry-chip-val font-mono">±{accuracy.starters_mae} pts</span>
               </div>
               <div className="wire-telemetry-chip font-mono">
                 <span className="telemetry-chip-label">RANK CORR:</span>
-                <span className="telemetry-chip-val font-mono">+{ACCURACY_DATA.rank_correlation}</span>
+                <span className="telemetry-chip-val font-mono">+{accuracy.rank_correlation}</span>
               </div>
               <div className="wire-telemetry-chip font-mono">
                 <span className="telemetry-chip-label">TOTAL ERROR:</span>
-                <span className="telemetry-chip-val font-mono">±{ACCURACY_DATA.overall_rmse} pts</span>
+                <span className="telemetry-chip-val font-mono">±{accuracy.overall_rmse} pts</span>
               </div>
               <div className="wire-telemetry-chip font-mono">
                 <span className="telemetry-chip-label">CS ACCURACY:</span>
@@ -625,7 +592,7 @@ export default function ComponentStudio({ players, onInspectPlayer }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {ACCURACY_DATA.positional.map(p => (
+                  {accuracy.positional.map(p => (
                     <tr key={p.pos}>
                       <td>
                         <span className="wire-pos-tag font-mono">[{p.pos}]</span>
@@ -665,7 +632,7 @@ export default function ComponentStudio({ players, onInspectPlayer }) {
             </div>
 
             <div className="diff-cards-list" style={{ padding: '12px' }}>
-              {ACCURACY_DATA.outliers.map(item => (
+              {accuracy.outliers.map(item => (
                 <div key={item.player} className="diff-ledger-row" style={{ background: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '10px 14px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span className="wire-pos-tag font-mono">[{item.pos}]</span>

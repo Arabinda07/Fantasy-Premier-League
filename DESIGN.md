@@ -303,20 +303,10 @@ All frontend surfaces are constructed by composing the following standardized re
 - Archival player profile deep viewer.
 
 ### 5.10 Drawers & Modals (Direction J Polish)
-- **Astryx Design System Bridge (`@astryxdesign/core/Dialog`)**:
-  - Encapsulates modal dialog lifecycle, native HTML5 `<dialog>` semantics (`showModal()`), focus region containment (`useFocusRegionContainment`), automatic `Escape` dismissal, body scroll-lock (`useScrollLock`), and screen-reader announcements (`ModalAnnounceProvider`).
-  - Unified across all frontend modal surfaces:
-    - [`MatchdayHandoverModal.jsx`](frontend/src/components/MatchdayHandoverModal.jsx) (`.astryx-handover-dialog`)
-    - [`LiveTeamSyncModal.jsx`](frontend/src/components/LiveTeamSyncModal.jsx) (`.astryx-sync-dialog`)
-    - [`TransferBreakdownModal.jsx`](frontend/src/components/TransferBreakdownModal.jsx) (`.astryx-breakdown-dialog`)
-    - [`OnboardingModal.jsx`](frontend/src/components/OnboardingModal.jsx) (`.astryx-onboarding-dialog`)
-    - [`PlayerDNAInspector.jsx`](frontend/src/components/PlayerDNAInspector.jsx) (`.astryx-dna-dialog`)
-    - [`HistoricalVault.jsx`](frontend/src/components/HistoricalVault.jsx) (`HistoricalPlayerDetailModal`, `.astryx-vault-dialog`)
-    - [`FixtureProbabilityDrawer.jsx`](frontend/src/components/FixtureProbabilityDrawer.jsx) (`.astryx-fixture-dialog`)
-  - Direction J Token Bridge: Styled via `:root` tokens (`--bg-surface-1`, `--border-subtle`, `--radius-lg`, `--shadow-modal`, `--color-overlay`), preserving the 2-color letterform hierarchy with zero decorative border clutter. Default browser `<dialog>` styling and borders are stripped via `dialog[class*="astryx-"]` in `frontend/src/styles/index.css`.
+- **Native modal dialogs** use the shared [Dialog](frontend/src/components/Controls.jsx) with `.matchday-dialog`. Each caller supplies a labelled heading and its existing width. The browser manages modal focus and Escape. The page locks scrolling while a dialog is open.
 - **Standard Telemetry Popover Architecture (`TelemetryPopover.jsx`)**:
   - Replaces bespoke `showNotes` state and duplicated outside-click / `Escape` key event listeners across all tabs ([`ComponentStudio.jsx`](frontend/src/components/ComponentStudio.jsx), [`MultiGwPlanner.jsx`](frontend/src/components/MultiGwPlanner.jsx), [`RivalThreatMatrix.jsx`](frontend/src/components/RivalThreatMatrix.jsx)).
-  - Implements accessible `role="tooltip"`, `aria-expanded`, dynamic unique `useId()` binding, and clean outside-click and `Escape` keyboard dismissal.
+  - Implements native `popover="auto"`, a labelled dialog, a unique `popoverTarget` binding, and clean outside-click and `Escape` keyboard dismissal.
   - Styled with `.telemetry-notes-group`, `.telemetry-notes-btn`, and `.telemetry-popover-card`, honoring Direction J tokens (`var(--bg-surface-1)`, `var(--border-subtle)`, tabular monospace typography).
 - **Universal Modal Architecture (`.modal-overlay`, `.modal-content`)**:
   - Ground & Scrim: Solid neutral scrim (`rgba(10, 10, 12, 0.82)`) with zero `backdrop-filter: blur()`. Modal shell sits on `var(--bg-surface-1)` (`#1C1C20`) with 1px hairline border (`var(--border-subtle)`), 8px radius (`var(--radius-lg)`), and tokenized institutional elevation (`var(--shadow-modal)`).
@@ -446,14 +436,12 @@ All frontend surfaces are constructed by composing the following standardized re
 - **Ghost Action Key (`.wire-action`)**: Simulation toggles (`TRY SWAPS`, `RESET TO SUGGESTED`) feature a 1px subtle hairline border, filling into an elevated dark surface (`--bg-surface-3` with `--border-active`) when test simulation mode is engaged.
 - **Kinetic Navigational Links (`.wire-link`, `.wire-directive-more`, `.wire-link-arrow`)**: Contextual text actions (`See the reasoning →`, `Open the Planner →`) discard static underlines entirely, adopting a responsive kinetic arrow shift (`transform: translateX(3px)`) on hover.
 
-### 5.24 Astryx Design System Integration (`@astryxdesign/core`)
-All interactive primitives below are backed by `@astryxdesign/core` (`^0.7.12`) and bridged to Direction J tokens in `frontend/src/styles/index.css` (`:root` bridge variables + `.astryx-*` classes) and `data-theme="dark"` on `<html>`:
-- **Layer & Toast Coordination (`LayerProvider`, `useToast`)**: `App.jsx` wraps the viewport in `<LayerProvider toast={{ position: 'bottomEnd', maxVisible: 3 }}>` so overlays, popovers, dialogs, and transient confirmations (lineup lock, squad sync, invalid formation) share a single top-layer stack.
-- **Dialogs (`Dialog`)**: All 7 modals/drawers (`LiveTeamSyncModal`, `OnboardingModal`, `MatchdayHandoverModal`, `TransferBreakdownModal`, `PlayerDNAInspector`, `FixtureProbabilityDrawer`, `HistoricalVault` detail modal) use `Dialog` with `dialog[class*="astryx-"]` Direction J overrides.
-- **Popovers (`Popover`)**: `TelemetryPopover.jsx` (and `FixtureHeatmap.jsx`'s formula explainer) use `<Popover presentation="adaptive">` for viewport-aware desktop placement and automatic `BottomSheet` presentation on compact touch screens.
-- **Progressive Disclosure (`Collapsible`)**: `CollapsibleSection.jsx` wraps `<Collapsible>` while preserving sharp Direction J geometry (`.astryx-collapsible-bridge`).
-- **Navigation & Segmented Rails (`TabList`, `Tab`, `SegmentedControl`, `SegmentedControlItem`, `Breadcrumbs`, `BreadcrumbItem`)**: `Header.jsx` and `HistoricalVault.jsx` use `TabList`/`Tab`; `Breadcrumbs.jsx` uses `Breadcrumbs`/`BreadcrumbItem`; all `.wire-segments` controls (`TacticalPitch`, `MultiGwPlanner`, `ComponentStudio`, `FixtureHeatmap`, `RivalThreatMatrix`, `PlayerDNAInspector`, `HistoricalVault`, `TransferWorkbench`) use `SegmentedControl`/`SegmentedControlItem` bridged via `.astryx-wire-segments`.
-- **Loading States (`Skeleton`)**: `App.jsx` initial data load and lazy `PlayerDNAInspector` `Suspense` fallback use `<Skeleton>` bound to `--color-skeleton: var(--bg-surface-2)`.
+### 5.24 Shared interaction controls
+
+- [ChoiceGroup and Choice](frontend/src/components/Controls.jsx) render the navigation and Vault tab lists and the single-choice radio groups. Arrow keys, Home and End move selection. The selected option is the only tab stop.
+- [TelemetryPopover](frontend/src/components/TelemetryPopover.jsx) anchors the native popover to its trigger on desktop and opens at the bottom on compact screens.
+- [CollapsibleSection](frontend/src/components/CollapsibleSection.jsx) uses a disclosure button with `aria-expanded`. Breadcrumbs use a labelled navigation element and `aria-current`.
+- [App](frontend/src/App.jsx) uses `.skeleton` during loading, a retry button for failed requests and a bottom-end status region for up to three transient notices.
 
 ---
 

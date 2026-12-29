@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import { ChoiceGroup, Choice } from './Controls';
 import {
   MagnifyingGlass,
   Scales,
@@ -24,12 +24,10 @@ export default function TransferWorkbench({
   const [maxPrice, setMaxPrice] = useState(15.5);
   const [sortBy, setSortBy] = useState('xP');
 
-  // Comparison State
-  const [playerOut, setPlayerOut] = useState(null);
-  const [playerIn, setPlayerIn] = useState(null);
-
-  // Initialize playerOut with first squad player if available
-  const defaultSquadList = squadPlayers.length > 0 ? squadPlayers : (allPlayers ? allPlayers.slice(0, 15) : []);
+  const defaultSquadList = useMemo(
+    () => squadPlayers.length ? squadPlayers : allPlayers.slice(0, 15),
+    [squadPlayers, allPlayers],
+  );
 
   // Current Horizon Plan derived from activeGwItem, roadmap[activeGwIndex], or roadmap[0]
   const currentPlan = activeGwItem || (roadmap && roadmap.length > 0 ? roadmap[activeGwIndex || 0] : null);
@@ -74,29 +72,21 @@ export default function TransferWorkbench({
     return pairs;
   }, [currentPlan, allPlayers, defaultSquadList]);
 
-  // Sync with selectedTransferPair prop or auto-populate 1st recommended move
-  useEffect(() => {
-    if (selectedTransferPair?.inName && selectedTransferPair?.outName) {
-      const pool = allPlayers || [];
-      const squad = defaultSquadList || [];
-      const pIn = pool.find(p => (p.web_name || '').toLowerCase() === selectedTransferPair.inName.toLowerCase()) ||
-                  pool.find(p => (p.web_name || '').toLowerCase().includes(selectedTransferPair.inName.toLowerCase()));
-      const pOut = squad.find(p => (p.web_name || '').toLowerCase() === selectedTransferPair.outName.toLowerCase()) ||
-                   squad.find(p => (p.web_name || '').toLowerCase().includes(selectedTransferPair.outName.toLowerCase())) ||
-                   pool.find(p => (p.web_name || '').toLowerCase() === selectedTransferPair.outName.toLowerCase());
+  const suggested = recommendedPairs.find(pair =>
+    pair.inName === selectedTransferPair?.inName && pair.outName === selectedTransferPair.outName
+  ) ?? recommendedPairs[0];
+  const [playerIn, setPlayerIn] = useState(suggested?.inPlayer ?? null);
+  const [playerOut, setPlayerOut] = useState(suggested?.outPlayer ?? null);
+  const [previousPair, setPreviousPair] = useState(selectedTransferPair);
+  if (previousPair !== selectedTransferPair) {
+    setPreviousPair(selectedTransferPair);
+    setPlayerIn(suggested?.inPlayer ?? null);
+    setPlayerOut(suggested?.outPlayer ?? null);
+  }
 
-      if (pIn && pOut) {
-        setPlayerIn(pIn);
-        setPlayerOut(pOut);
-        if (onCompareChange) onCompareChange(`${pIn.web_name} vs ${pOut.web_name}`);
-      }
-    } else if (!playerIn && !playerOut && recommendedPairs.length > 0) {
-      const first = recommendedPairs[0];
-      setPlayerIn(first.inPlayer);
-      setPlayerOut(first.outPlayer);
-      if (onCompareChange) onCompareChange(`${first.inPlayer.web_name} vs ${first.outPlayer.web_name}`);
-    }
-  }, [selectedTransferPair, recommendedPairs]);
+  useEffect(() => {
+    onCompareChange?.(playerIn && playerOut ? `${playerIn.web_name} vs ${playerOut.web_name}` : null);
+  }, [onCompareChange, playerIn, playerOut]);
 
   // Filter and sort marketplace players
   const filteredPlayers = useMemo(() => {
@@ -130,15 +120,11 @@ export default function TransferWorkbench({
       const samePos = defaultSquadList.find(p => p.position === player.position);
       setPlayerOut(samePos || defaultSquadList[0]);
     }
-    if (onCompareChange) {
-      onCompareChange(`${player.web_name} vs ${(playerOut || defaultSquadList[0])?.web_name || 'Squad'}`);
-    }
   };
 
   const handleClearCompare = () => {
     setPlayerIn(null);
     setPlayerOut(null);
-    if (onCompareChange) onCompareChange(null);
   };
 
   // Compute Comparison Deltas
@@ -188,9 +174,6 @@ export default function TransferWorkbench({
                   onClick={() => {
                     setPlayerIn(pair.inPlayer);
                     setPlayerOut(pair.outPlayer);
-                    if (onCompareChange) {
-                      onCompareChange(`${pair.inPlayer.web_name} vs ${pair.outPlayer.web_name}`);
-                    }
                   }}
                   className={`rec-pair-card ${isCurrentActive ? 'active' : ''}`}
                 >
@@ -373,22 +356,21 @@ export default function TransferWorkbench({
               />
             </div>
 
-            <SegmentedControl
+            <ChoiceGroup
               value={selectedPos}
               onChange={setSelectedPos}
               label="Filter by player position"
-              size="sm"
-              className="wire-segments astryx-wire-segments font-mono"
+              className="wire-segments wire-options font-mono"
             >
               {['ALL', 'GK', 'DEF', 'MID', 'FWD'].map(pos => (
-                <SegmentedControlItem
+                <Choice
                   key={pos}
                   value={pos}
                   label={pos}
                   className="wire-segment font-mono"
                 />
               ))}
-            </SegmentedControl>
+            </ChoiceGroup>
 
             <select
               value={sortBy}

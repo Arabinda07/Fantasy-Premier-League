@@ -1,94 +1,41 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { getLatestMatchdayData, loadJson } from './loadLatestMatchday.js';
 
-// In-memory cache for lazy-loaded JSON data
-const dataCache = {
-  players: null,
-  fixtures: null,
-  teams: null,
+const datasets = {
+  transfers: ['players_full'],
+  rivals: ['players_full'],
+  market: ['players_full'],
+  fixtures: ['fixtures_all', 'teams_all'],
+  math: ['players_full', 'accuracy_metrics'],
+  vault: ['historical_vault'],
 };
 
-/**
- * Custom hook to asynchronously load large static JSON datasets.
- * Prevents 1.5MB+ of JSON data from blocking the initial main JavaScript bundle.
- *
- * @returns {{
- *   players: Array|null,
- *   fixtures: Array|null,
- *   teams: Array|null,
- *   isLoading: boolean,
- *   error: Error|null
- * }}
- */
-export function useDataLoader() {
-  const [data, setData] = useState({
-    players: dataCache.players,
-    fixtures: dataCache.fixtures,
-    teams: dataCache.teams,
-  });
-  const [isLoading, setIsLoading] = useState(!dataCache.players || !dataCache.fixtures || !dataCache.teams);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    // If all datasets are already cached in memory, return immediately
-    if (dataCache.players && dataCache.fixtures && dataCache.teams) {
-      return;
-    }
-
-    let isMounted = true;
-
-    async function loadDatasets() {
-      try {
-        setIsLoading(true);
-        // Stage 1: Load lightweight team metadata and fixture schedule first for immediate responsiveness
-        const [teamsMod, fixturesMod] = await Promise.all([
-          dataCache.teams ? Promise.resolve({ default: dataCache.teams }) : import('../data/teams_all.json'),
-          dataCache.fixtures ? Promise.resolve({ default: dataCache.fixtures }) : import('../data/fixtures_all.json'),
-        ]);
-
-        const teams = teamsMod.default || teamsMod;
-        const fixtures = fixturesMod.default || fixturesMod;
-        dataCache.teams = teams;
-        dataCache.fixtures = fixtures;
-
-        if (isMounted) {
-          setData(prev => ({ ...prev, teams, fixtures }));
-        }
-
-        // Stage 2: Hydrate full 600+ player database
-        const playersMod = dataCache.players
-          ? { default: dataCache.players }
-          : await import('../data/players_full.json');
-
-        const players = playersMod.default || playersMod;
-        dataCache.players = players;
-
-        if (isMounted) {
-          setData({ players, fixtures, teams });
-          setIsLoading(false);
-        }
-      } catch (err) {
-        console.error('Failed to asynchronously load FPL database:', err);
-        if (isMounted) {
-          setError(err);
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadDatasets();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  return {
-    players: data.players || [],
-    fixtures: data.fixtures || [],
-    teams: data.teams || [],
-    isLoading,
-    error,
-  };
+async function load(tab) {
+  if (tab === 'initial') return getLatestMatchdayData();
+  const entries = await Promise.all(datasets[tab].map(async name => [name, await loadJson(name)]));
+  return Object.fromEntries(entries);
 }
 
-export default useDataLoader;
+export default function useDataLoader(tab) {
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const required = tab === 'initial' || Boolean(datasets[tab]);
+
+  useEffect(() => {
+    if (!required) return;
+    let current = true;
+    load(tab).then(
+      data => { if (current) setResult({ tab, attempt, data }); },
+      error => { if (current) setResult({ tab, attempt, error }); },
+    );
+    return () => { current = false; };
+  }, [tab, attempt, required]);
+
+  const ready = required && result?.tab === tab && result.attempt === attempt;
+  return {
+    data: ready ? result.data : null,
+    error: ready ? result.error : null,
+    isLoading: required && !ready,
+    retry: () => setAttempt(n => n + 1),
+  };
+}

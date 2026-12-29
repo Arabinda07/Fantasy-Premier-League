@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Dialog, SegmentedControl, SegmentedControlItem, TabList, Tab } from '@astryxdesign/core';
+import { Dialog, ChoiceGroup, Choice } from './Controls';
 import {
   Trophy,
   Crown,
@@ -10,16 +10,14 @@ import {
   CaretUp,
   CaretDown,
   Medal,
-  Terminal,
-  ArrowUpRight,
   X
 } from '@phosphor-icons/react';
-import vaultData from '../data/historical_vault.json';
+import ErrorBoundary from './ErrorBoundary';
 
-export default function HistoricalVault() {
-  const seasonsList = vaultData.seasons || [];
+export default function HistoricalVault({ vaultData }) {
+  const seasonsList = vaultData.seasons;
   const [selectedSeason, setSelectedSeason] = useState(seasonsList[0]?.season || '2025-26');
-  const [activeTab, setActiveTab] = useState('pitch'); // 'pitch' | 'records' | 'comparison' | 'lab'
+  const [activeTab, setActiveTab] = useState('pitch'); // 'pitch' | 'records' | 'comparison'
   const [inspectedHistoricalPlayer, setInspectedHistoricalPlayer] = useState(null);
   const [recordsFilter, setRecordsFilter] = useState('all'); // 'all' | 'points' | 'goals'
 
@@ -60,7 +58,7 @@ export default function HistoricalVault() {
       totalBenchPts: bench.reduce((acc, p) => acc + (p.total_points || 0), 0),
       formation: `${starters.filter(p => p.position === 'DEF').length}-${starters.filter(p => p.position === 'MID').length}-${starters.filter(p => p.position === 'FWD').length}`
     };
-  }, [selectedSeason]);
+  }, [selectedSeason, vaultData]);
 
   // Group starters by pitch lines
   const gks = currentDreamTeam.starters.filter(p => p.position === 'GK');
@@ -140,16 +138,14 @@ export default function HistoricalVault() {
           </div>
 
           {/* Wire Segments Navigation Rail */}
-          <TabList
+          <ChoiceGroup
             value={activeTab}
             onChange={setActiveTab}
             role="tablist"
-            aria-label="Historical Vault Views"
-            size="sm"
-            overflow="scroll"
-            className="wire-segments astryx-wire-segments font-mono"
+            label="Historical Vault Views"
+            className="wire-segments wire-options font-mono"
           >
-            <Tab
+            <Choice
               value="pitch"
               id="vault-tab-pitch"
               panelId="vault-panel-pitch"
@@ -157,7 +153,7 @@ export default function HistoricalVault() {
               icon={<Trophy size={13} weight={activeTab === 'pitch' ? 'fill' : 'bold'} />}
               className="wire-segment font-mono"
             />
-            <Tab
+            <Choice
               value="records"
               id="vault-tab-records"
               panelId="vault-panel-records"
@@ -165,7 +161,7 @@ export default function HistoricalVault() {
               icon={<Medal size={13} weight={activeTab === 'records' ? 'fill' : 'bold'} />}
               className="wire-segment font-mono"
             />
-            <Tab
+            <Choice
               value="comparison"
               id="vault-tab-comparison"
               panelId="vault-panel-comparison"
@@ -173,15 +169,7 @@ export default function HistoricalVault() {
               icon={<Calendar size={13} weight={activeTab === 'comparison' ? 'fill' : 'bold'} />}
               className="wire-segment font-mono"
             />
-            <Tab
-              value="lab"
-              id="vault-tab-lab"
-              panelId="vault-panel-lab"
-              label="SQL Lab"
-              icon={<Terminal size={13} weight={activeTab === 'lab' ? 'fill' : 'bold'} />}
-              className="wire-segment font-mono"
-            />
-          </TabList>
+          </ChoiceGroup>
         </div>
       </div>
 
@@ -420,31 +408,30 @@ export default function HistoricalVault() {
               </div>
 
               {/* Wire Segments Filter */}
-              <SegmentedControl
+              <ChoiceGroup
                 value={recordsFilter}
                 onChange={setRecordsFilter}
                 label="Records Filter"
-                size="sm"
-                className="wire-segments astryx-wire-segments font-mono"
+                className="wire-segments wire-options font-mono"
               >
-                <SegmentedControlItem
+                <Choice
                   value="all"
                   label="All Records"
                   className="wire-segment font-mono"
                 />
-                <SegmentedControlItem
+                <Choice
                   value="points"
                   label="Points"
                   icon={<Crown size={13} weight="bold" />}
                   className="wire-segment font-mono"
                 />
-                <SegmentedControlItem
+                <Choice
                   value="goals"
                   label="Goals"
                   icon={<SoccerBall size={13} weight="bold" />}
                   className="wire-segment font-mono"
                 />
-              </SegmentedControl>
+              </ChoiceGroup>
             </div>
 
             <div
@@ -717,74 +704,14 @@ export default function HistoricalVault() {
           </div>
         )}
 
-        {/* 7. Tab View 4: In-Browser SQL WASM Laboratory */}
-        {activeTab === 'lab' && (
-          <div
-            role="tabpanel"
-            id="vault-panel-lab"
-            aria-labelledby="vault-tab-lab"
-            tabIndex={0}
-            className="vault-sidebar-card"
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Terminal size={16} weight="bold" style={{ color: 'var(--text-primary)' }} />
-                  <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                    Client-Side Python & SQL Sandbox (WebAssembly / Pyodide)
-                  </h3>
-                </div>
-                <p className="zinc" style={{ fontSize: '12px', margin: '4px 0 0 0' }}>
-                  Runs completely inside your browser via WebAssembly with zero server dependencies.
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <a
-                  href="/lab.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="wire-btn font-mono"
-                  style={{
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <ArrowUpRight size={13} weight="bold" />
-                  <span>Open Full Lab in New Tab</span>
-                </a>
-              </div>
-            </div>
-
-            <div style={{
-              borderRadius: 'var(--radius-sm)',
-              overflow: 'hidden',
-              border: '1px solid var(--border-subtle)',
-              height: '700px',
-              backgroundColor: 'var(--bg-surface-0)'
-            }}>
-              <iframe
-                src="/lab.html"
-                title="Marimo WebAssembly Laboratory"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  display: 'block'
-                }}
-              />
-            </div>
-          </div>
-        )}
-
       {/* 8. Dedicated Historical Player Detail Modal */}
       {inspectedHistoricalPlayer && (
-        <HistoricalPlayerDetailModal
-          player={inspectedHistoricalPlayer}
-          onClose={() => setInspectedHistoricalPlayer(null)}
-        />
+        <ErrorBoundary componentName="Historical Player">
+          <HistoricalPlayerDetailModal
+            player={inspectedHistoricalPlayer}
+            onClose={() => setInspectedHistoricalPlayer(null)}
+          />
+        </ErrorBoundary>
       )}
     </div>
   );
@@ -839,12 +766,8 @@ function HistoricalPlayerDetailModal({ player, onClose }) {
   return (
     <Dialog
       isOpen={Boolean(player)}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(520px, calc(100vw - 24px))"
-      className="astryx-vault-dialog"
       aria-labelledby="historical-player-title"
     >
       <div

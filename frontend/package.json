@@ -8,11 +8,10 @@
     "check-copy": "node ../scripts/check_copy.cjs",
     "build": "node ../scripts/check_copy.cjs && vite build",
     "lint": "oxlint",
-    "test": "node src/utils/clientOptimizer.test.js && node src/utils/playerMetadataHelper.test.js && node src/utils/transferRationaleEngine.test.js",
+    "test": "node src/utils/clientOptimizer.test.js && node src/utils/playerMetadataHelper.test.js && node src/utils/transferRationaleEngine.test.js && node src/utils/dataDelivery.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@astryxdesign/core": "^0.7.12",
     "@phosphor-icons/react": "^2.1.10",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

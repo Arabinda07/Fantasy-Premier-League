@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useMemo } from 'react';
-import { Dialog } from '@astryxdesign/core';
+import React from 'react';
+import { Dialog } from './Controls';
 import {
   ShieldCheck,
   X,
@@ -7,7 +7,6 @@ import {
   CheckCircle,
   WarningCircle,
   CaretRight,
-  User,
   Crown
 } from '@phosphor-icons/react';
 import { resolvePlayerMetadata } from '../utils/playerMetadataHelper.js';
@@ -20,46 +19,16 @@ export default function MatchdayHandoverModal({
   starters = [],
   bench = [],
   managerId = '9500404',
-  managerName = 'Arabinda Saha',
-  teamName = 'Fuljhore Giants',
   freeTransfers = 1,
   isLocked = false,
   recommendedTransfer
 }) {
-  const modalRef = useRef(null);
-
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [isOpen]);
 
   const gw = liveData?.gameweek || 6;
   const isRoll = Boolean(recommendedTransfer?.isRollFt);
 
-  // Fallback defaults if none provided
-  const playerIn = recommendedTransfer?.playerIn || {
-    name: 'Yoane Wissa',
-    team: 'Newcastle',
-    cost: 6.2,
-    expected_points: 3.58,
-    position: 'FWD'
-  };
-
-  const playerOut = recommendedTransfer?.playerOut || {
-    name: 'Jo\u00e3o Pedro',
-    team: 'Chelsea',
-    cost: 7.8,
-    expected_points: 2.95,
-    position: 'FWD'
-  };
+  const playerIn = recommendedTransfer?.playerIn || {};
+  const playerOut = recommendedTransfer?.playerOut || {};
 
   const netGain = recommendedTransfer?.netGain != null
     ? Number(recommendedTransfer.netGain).toFixed(2)
@@ -69,8 +38,8 @@ export default function MatchdayHandoverModal({
     : (Number(playerIn.cost || 0) - Number(playerOut.cost || 0)).toFixed(1);
 
   // Sanitized player metadata avoiding duplicate self-fixtures
-  const outMeta = useMemo(() => resolvePlayerMetadata(playerOut), [playerOut]);
-  const inMeta = useMemo(() => resolvePlayerMetadata(playerIn), [playerIn]);
+  const outMeta = resolvePlayerMetadata(playerOut);
+  const inMeta = resolvePlayerMetadata(playerIn);
 
   const capt = starters.find(p => p.is_captain) || starters[0];
   const vc = starters.find(p => p.is_vice_captain) || starters[1];
@@ -97,16 +66,11 @@ export default function MatchdayHandoverModal({
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(580px, calc(100vw - 24px))"
-      className="astryx-handover-dialog"
       aria-labelledby="handover-modal-title"
     >
       <div
-        ref={modalRef}
         className="modal-content handover-modal-content"
         tabIndex={-1}
         style={{ outline: 'none' }}
@@ -137,8 +101,8 @@ export default function MatchdayHandoverModal({
         <div className="handover-modal-body">
           {/* Pre-Flight Checklist Panel */}
           <div className="handover-checklist-card">
-            {/* 1. Transfer Step */}
-            <div className="handover-check-group">
+            {/* 1. Transfer Step, only with a recommendation to show */}
+            {recommendedTransfer && <div className="handover-check-group">
               <div className="handover-check-header font-mono">
                 <span className="step-num">1</span>
                 <span>{isRoll ? 'STRATEGY: ROLL FREE TRANSFER' : 'RECOMMENDED TRANSFER'}</span>
@@ -220,12 +184,12 @@ export default function MatchdayHandoverModal({
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* 2. Captaincy & Armband */}
             <div className="handover-check-group">
               <div className="handover-check-header font-mono">
-                <span className="step-num">2</span>
+                <span className="step-num">{recommendedTransfer ? 2 : 1}</span>
                 <span>ARMBAND &amp; TACTICAL PICKS</span>
               </div>
               <div className="handover-picks-grid">

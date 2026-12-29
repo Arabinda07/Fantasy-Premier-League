@@ -1,10 +1,4 @@
 import React from 'react';
-import { Collapsible } from '@astryxdesign/core';
-
-/**
- * CollapsibleSection — Standardized Progressive Disclosure Primitive
- * Powered by @astryxdesign/core Collapsible with Direction J surface styling.
- */
 export default function CollapsibleSection({
   title,
   subtitle,
@@ -17,46 +11,29 @@ export default function CollapsibleSection({
   className = '',
   children
 }) {
-  const triggerNode = (
-    <div className="nike-collapsible-header-row">
-      <div className="nike-collapsible-title-wrap">
-        <span className="nike-collapsible-title">{title}</span>
-        {badge && (
-          <span className={`nike-collapsible-badge badge-${badgeVariant} font-mono`}>
-            {badge}
-          </span>
-        )}
-        {subtitle && (
-          <span className="nike-collapsible-subtitle">{subtitle}</span>
-        )}
-      </div>
-
-      {headerAction && (
-        <div
-          className="nike-collapsible-action-wrap"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {headerAction}
-        </div>
-      )}
-    </div>
-  );
-
+  const [expanded, setExpanded] = React.useState(defaultOpen);
+  const open = controlledIsOpen ?? expanded;
   return (
-    <div className={`nike-collapsible-section astryx-collapsible-bridge ${className}`}>
-      <Collapsible
-        trigger={triggerNode}
-        defaultIsOpen={defaultOpen}
-        isOpen={controlledIsOpen}
-        onOpenChange={onToggle}
-        chevronPosition="start"
-        className="astryx-collapsible-root"
-      >
-        <div className="nike-collapsible-inner">
-          {children}
-        </div>
-      </Collapsible>
+    <div className={`nike-collapsible-section ${className}`}>
+      <div className="nike-collapsible-header-row">
+        <button type="button" className="nike-collapsible-header" aria-expanded={open}
+          onClick={() => { setExpanded(!open); onToggle?.(!open); }}>
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+          <span className="nike-collapsible-title-wrap">
+            <span className="nike-collapsible-title">{title}</span>
+            {badge && (
+              <span className={`nike-collapsible-badge badge-${badgeVariant} font-mono`}>
+                {badge}
+              </span>
+            )}
+            {subtitle && (
+              <span className="nike-collapsible-subtitle">{subtitle}</span>
+            )}
+          </span>
+        </button>
+        {headerAction}
+      </div>
+      <div hidden={!open} className="nike-collapsible-inner">{children}</div>
     </div>
   );
 }
-

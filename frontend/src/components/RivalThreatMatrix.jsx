@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core';
+import { ChoiceGroup, Choice } from './Controls';
 import TelemetryPopover from './TelemetryPopover.jsx';
 import { formatFplPrice } from '../constants/copyTokens';
 import {
@@ -77,7 +77,6 @@ export default function RivalThreatMatrix({
   managerProfile,
   starters = [],
   _bench = [],
-  bench = [],
   allPlayers = [],
   allPlayersData = [],
   liveData,
@@ -387,29 +386,28 @@ export default function RivalThreatMatrix({
             </div>
 
             {/* View Mode Switcher */}
-            <SegmentedControl
+            <ChoiceGroup
               value={h2hView}
               onChange={setH2hView}
               label="Head-to-Head Views"
-              size="sm"
-              className="wire-segments astryx-wire-segments font-mono"
+              className="wire-segments wire-options font-mono"
             >
-              <SegmentedControlItem
+              <Choice
                 value="split"
                 label="Split View"
                 className="wire-segment font-mono"
               />
-              <SegmentedControlItem
+              <Choice
                 value="yours"
                 label={`Your Differentials (${userDiffCards.length})`}
                 className="wire-segment font-mono"
               />
-              <SegmentedControlItem
+              <Choice
                 value="danger"
                 label={`Danger Players (${rivalDiffCards.length})`}
                 className="wire-segment font-mono"
               />
-            </SegmentedControl>
+            </ChoiceGroup>
 
             {/* Content Container (Split or Single Column) */}
             <div className={`h2h-diff-layout ${h2hView}`}>

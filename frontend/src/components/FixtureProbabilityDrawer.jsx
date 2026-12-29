@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Dialog } from '@astryxdesign/core';
+import React, { useState, useMemo } from 'react';
+import { Dialog } from './Controls';
 import {
   X,
   SoccerBall,
@@ -63,7 +63,6 @@ export default function FixtureProbabilityDrawer({
 }) {
   const [hoveredCell, setHoveredCell] = useState(null);
   const [isMatrixExpanded, setIsMatrixExpanded] = useState(false);
-  const modalRef = useRef(null);
 
   const cleanStr = (s) => (s || '').toLowerCase().trim();
 
@@ -177,34 +176,16 @@ export default function FixtureProbabilityDrawer({
     return { matrix: grid, maxProb: highest || 0.15 };
   }, [lambda, mu]);
 
-  // Initial focus placement on open (focus trap and Escape handling managed by Astryx Dialog)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const focusTimer = setTimeout(() => {
-      if (modalRef.current) {
-        modalRef.current.focus();
-      }
-    }, 50);
-
-    return () => clearTimeout(focusTimer);
-  }, [isOpen]);
-
   if (!isOpen) return null;
 
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      purpose="info"
+      onClose={onClose}
       width="min(680px, calc(100vw - 24px))"
-      className="astryx-fixture-dialog"
       aria-labelledby="drawer-title"
     >
       <div
-        ref={modalRef}
         className="modal-content drawer-content"
         tabIndex={-1}
         style={{ maxWidth: '680px', outline: 'none' }}
