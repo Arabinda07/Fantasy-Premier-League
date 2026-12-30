@@ -3,7 +3,7 @@
   "manager_name": "Arabinda Saha",
   "team_name": "Fuljhore Giants",
   "season": "2026-27",
-  "last_updated_gw": 18,
+  "last_updated_gw": 19,
   "squad_status": "RECOMMENDED_READY_FOR_EXECUTION",
   "baseline_squad_codes": [
     154561,
@@ -40,15 +40,15 @@
     122798
   ],
   "proposed_squad_codes": [
-    475168,
     469142,
-    487676,
     80201,
+    586309,
     465730,
     60307,
-    201658,
+    424876,
     154561,
     201666,
+    466075,
     480457,
     226597,
     222531,
@@ -57,13 +57,13 @@
     122798
   ],
   "proposed_starter_codes": [
-    475168,
-    487676,
     465730,
     60307,
-    201658,
+    424876,
     154561,
     201666,
+    466075,
+    480457,
     226597,
     222531,
     177815,
@@ -71,7 +71,7 @@
   ],
   "proposed_bench_codes": [
     80201,
-    480457,
+    586309,
     469142,
     122798
   ],
@@ -79,28 +79,27 @@
     154561,
     226597,
     465730,
+    466075,
     60307,
     222531,
     201666,
     177815,
     223094,
-    201658,
-    469142,
-    466075
+    480457,
+    469142
   ],
   "bench_codes": [
     469142,
-    466075,
     586309,
     80201,
-    480457,
+    201658,
     122798
   ],
-  "captain_code": 475168,
-  "vice_captain_code": 223094,
+  "captain_code": 177815,
+  "vice_captain_code": 222531,
   "bank": 1.7,
   "free_transfers": 1,
-  "transfers_recommended": 2,
-  "hits_recommended": 1,
-  "updated_at": "2026-12-29 12:02:35 UTC"
+  "transfers_recommended": 1,
+  "hits_recommended": 0,
+  "updated_at": "2026-12-30 13:20:20 UTC"
 }

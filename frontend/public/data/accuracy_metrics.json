@@ -1,110 +1,110 @@
 {
-  "evaluated_gw": 17,
-  "evaluated_at": "2026-12-29T12:00:43.594865+00:00",
+  "evaluated_gw": 18,
+  "evaluated_at": "2026-12-30T13:20:13.223218+00:00",
   "season": "2026-27",
-  "total_players": 686,
-  "active_players": 472,
-  "overall_mae": 1.16,
-  "overall_rmse": 2.04,
-  "starters_mae": 1.67,
-  "starters_rmse": 2.46,
-  "rank_correlation": 0.532,
+  "total_players": 691,
+  "active_players": 474,
+  "overall_mae": 1.39,
+  "overall_rmse": 2.11,
+  "starters_mae": 2.01,
+  "starters_rmse": 2.55,
+  "rank_correlation": 0.223,
   "brier_score_cs": 0.198,
   "positional": [
     {
       "pos": "GK",
-      "count": 26,
-      "mae": 2.21,
-      "rmse": 2.76,
-      "meanPred": 2.95,
-      "meanAct": 3.12,
-      "bias": -0.17,
-      "status": "CALIBRATED"
+      "count": 27,
+      "mae": 3.23,
+      "rmse": 3.61,
+      "meanPred": 3.14,
+      "meanAct": 1.0,
+      "bias": 2.14,
+      "status": "OVER_PROJECTED"
     },
     {
       "pos": "DEF",
       "count": 152,
-      "mae": 1.85,
-      "rmse": 2.53,
-      "meanPred": 2.12,
-      "meanAct": 2.18,
-      "bias": -0.07,
-      "status": "CALIBRATED"
+      "mae": 2.21,
+      "rmse": 2.67,
+      "meanPred": 2.19,
+      "meanAct": 0.83,
+      "bias": 1.36,
+      "status": "OVER_PROJECTED"
     },
     {
       "pos": "MID",
       "count": 199,
-      "mae": 1.6,
-      "rmse": 2.43,
+      "mae": 1.95,
+      "rmse": 2.46,
       "meanPred": 2.14,
-      "meanAct": 2.05,
-      "bias": 0.09,
-      "status": "CALIBRATED"
+      "meanAct": 0.57,
+      "bias": 1.57,
+      "status": "OVER_PROJECTED"
     },
     {
       "pos": "FWD",
       "count": 47,
-      "mae": 1.82,
-      "rmse": 3.02,
-      "meanPred": 2.0,
-      "meanAct": 2.02,
-      "bias": -0.02,
-      "status": "CALIBRATED"
+      "mae": 2.02,
+      "rmse": 2.75,
+      "meanPred": 2.2,
+      "meanAct": 0.6,
+      "bias": 1.6,
+      "status": "OVER_PROJECTED"
     }
   ],
   "outliers": [
     {
-      "player": "Hinshelwood",
-      "team": "Brighton",
+      "player": "Stach",
+      "team": "Leeds",
       "pos": "ASSET",
-      "pred": 2.67,
-      "actual": 16,
-      "diff": "+13.3",
+      "pred": 3.15,
+      "actual": 14,
+      "diff": "+10.8",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Elvedi",
+      "team": "Leeds",
+      "pos": "ASSET",
+      "pred": 3.96,
+      "actual": 14,
+      "diff": "+10.0",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Rulli",
+      "team": "Man City",
+      "pos": "ASSET",
+      "pred": 0.0,
+      "actual": 10,
+      "diff": "+10.0",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Longstaff",
+      "team": "Leeds",
+      "pos": "ASSET",
+      "pred": 2.53,
+      "actual": 11,
+      "diff": "+8.5",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Justin",
+      "team": "Leeds",
+      "pos": "ASSET",
+      "pred": 3.91,
+      "actual": 12,
+      "diff": "+8.1",
       "reason": "High conversion or unexpected haul"
     },
     {
       "player": "Jo\u00e3o Pedro",
       "team": "Chelsea",
       "pos": "ASSET",
-      "pred": 4.26,
-      "actual": 17,
-      "diff": "+12.7",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "N.Angulo",
-      "team": "Sunderland",
-      "pos": "ASSET",
-      "pred": 2.23,
-      "actual": 12,
-      "diff": "+9.8",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Ouattara",
-      "team": "Ipswich Town",
-      "pos": "ASSET",
-      "pred": 1.84,
-      "actual": 11,
-      "diff": "+9.2",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Gusto",
-      "team": "Chelsea",
-      "pos": "ASSET",
-      "pred": 1.87,
-      "actual": 10,
-      "diff": "+8.1",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Cunha",
-      "team": "Man Utd",
-      "pos": "ASSET",
-      "pred": 4.38,
+      "pred": 8.5,
       "actual": 0,
-      "diff": "-4.4",
+      "diff": "-8.5",
       "reason": "Tactical substitution or match blank"
     }
   ]

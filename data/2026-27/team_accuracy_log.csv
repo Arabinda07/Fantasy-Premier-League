@@ -279,3 +279,23 @@ gameweek,team,pred_xp,actual_pts,bias,actual_goals
 17,Nott'm Forest,31.12,13.0,18.12,14
 17,Spurs,35.78,43.0,-7.22,7
 17,Sunderland,33.94,64.0,-30.06,10
+18,Arsenal,42.04,0.0,42.04,22
+18,Aston Villa,32.51,0.0,32.51,18
+18,Bournemouth,35.19,0.0,35.19,19
+18,Brentford,37.42,0.0,37.42,23
+18,Brighton,35.73,30.0,5.73,25
+18,Chelsea,35.19,0.0,35.19,19
+18,Coventry City,25.26,0.0,25.26,11
+18,Crystal Palace,24.78,0.0,24.78,12
+18,Everton,26.49,40.0,-13.51,14
+18,Fulham,21.48,0.0,21.48,5
+18,Hull City,27.17,6.0,21.17,16
+18,Ipswich Town,25.09,0.0,25.09,12
+18,Leeds,43.63,74.0,-30.37,22
+18,Liverpool,28.37,0.0,28.37,19
+18,Man City,41.43,29.0,12.43,27
+18,Man Utd,34.07,0.0,34.07,18
+18,Newcastle,32.44,0.0,32.44,15
+18,Nott'm Forest,34.2,0.0,34.2,14
+18,Spurs,31.16,24.0,7.16,8
+18,Sunderland,28.5,0.0,28.5,10
