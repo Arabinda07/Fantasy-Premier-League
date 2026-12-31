@@ -11,8 +11,8 @@ function MoveEvidence({ move, players }) {
   const incoming = linkedPlayer(players, move.in);
   if (!out || !incoming || out.position !== incoming.position ||
       ![out.expected_points, incoming.expected_points].every(Number.isFinite)) return null;
-  return <p>{out.web_name} projects <b className="font-mono">{out.expected_points.toFixed(1)}</b> pts,
-    {' '}{incoming.web_name} <b className="font-mono">{incoming.expected_points.toFixed(1)}</b> pts before hits.
+  return <p>{out.web_name} <b className="font-mono">{out.expected_points.toFixed(1)}</b> →{' '}
+    {incoming.web_name} <b className="font-mono">{incoming.expected_points.toFixed(1)}</b> pts before hits.
     {incoming.news && <> {incoming.web_name} · {incoming.news}</>}</p>;
 }
 
@@ -34,28 +34,25 @@ export function PlanSummary({ week, synced, onCompare, selection, replay, player
                 </button>
               : pair}</li>;
           })}
-        </ul> : <strong className="plan-hold">{before === 5 ? 'Hold at the five-transfer limit' : 'Keep your squad'}</strong>}
+        </ul> : <strong className="plan-hold">Hold</strong>}
         {moves.length > 0 && <p>{!comparable ? PLAN_COPY.noComparison :
           <>Full plan <b className="font-mono">{gain > 0 ? '+' : ''}{gain.toFixed(1)} pts</b> vs holding <span className="font-mono">({week.hold_xp.toFixed(1)} pts)</span></>}</p>}
-        {capped && <p>Waiting won’t earn a sixth transfer.</p>}
+        {capped && <p>5 FT limit reached</p>}
         {moves.length ? <details className="plan-reasons">
-          <summary>{replay ? 'Plan and hold comparison' : 'Move now or wait?'}</summary>
+          <summary>{replay ? 'Plan vs hold' : 'Now or wait?'}</summary>
           {players && moves.map(move => <MoveEvidence key={move.out} move={move} players={players} />)}
-          <p>{!comparable ? 'A player difference alone can’t tell you how many points the team gains.'
-            : gain > 0 ? 'The plan projects more points this week.'
-            : gain < 0 ? 'Holding projects more points this week.' : 'Both options project the same points this week.'}</p>
-          {hit > 0 && <p>Waiting avoids the hit.{Number.isFinite(net_xp) && ' It’s already included in the plan’s projection.'}</p>}
-          {!replay && <p>Waiting gives you time to check team news before the deadline.</p>}
+          {hit > 0 ? <p>Waiting avoids the hit.</p>
+            : replay && <p>Team totals depend on starters and captain.</p>}
         </details> : !capped && week.gw < 38 && next > before && before != null &&
-          <p>Waiting banks another free transfer for next week.</p>}
+          <p>Bank 1 FT</p>}
       </div>
       <div className="plan-impact">
         <p><strong className="font-mono">{Number.isFinite(net_xp) ? net_xp.toFixed(1) : '—'} pts</strong>
-          <span>Projected{hit == null ? ' · Hit unknown' : hit ? <> after a <b className="font-mono">{hit}-point hit</b></> : ' · No hit'}</span></p>
+          <span>Expected{hit == null ? ' · Hit unknown' : hit ? <> after <b className="font-mono">{hit}-point hit</b></> : ' · No hit'}</span></p>
         <dl>
           <div><dt>Bank</dt><dd>{bankBefore !== bank && money(bankBefore) + ' → '}{money(bank)}</dd></div>
           {cost != null && cost !== 0 && <div><dt>{cost > 0 ? 'Spend' : 'Saving'}</dt><dd>{money(Math.abs(cost))}</dd></div>}
-          <div><dt>{synced ? 'Estimated' : 'Plan assumes'} <span className="font-mono">{before ?? '—'}</span> free {before === 1 ? 'transfer' : 'transfers'}</dt>
+          <div><dt>{synced ? 'Estimated' : 'Assumes'} <span className="font-mono">{before ?? '—'}</span> FT</dt>
             <dd>{after ?? '—'} left{next != null && week.gw < 38 && ' · ' + next + ' next GW'}</dd></div>
         </dl>
       </div>

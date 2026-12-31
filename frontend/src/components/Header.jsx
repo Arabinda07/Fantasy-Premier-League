@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { SoccerBall, List } from '@phosphor-icons/react';
 import { Choice, ChoiceGroup } from './Controls';
 
-const tabs = { pitch: 'Lineup', transfers: 'Planner', rivals: 'Rivals', fixtures: 'Fixtures', market: 'Prices', math: 'Forecaster', vault: 'Vault' };
+const tabs = { pitch: 'Lineup', transfers: 'Planner', rivals: 'Rivals', fixtures: 'Fixtures', market: 'Prices', math: 'Forecasts', vault: 'History' };
 const research = ['fixtures', 'market', 'math'];
 
 export function MastheadBrand() {
@@ -49,7 +49,7 @@ export default function Header({ activeTab, setActiveTab, liveData, selectedGw, 
             e.currentTarget.hidePopover();
             menuButton.current.focus();
           }}>
-          {mobileLink('vault', 'Historical archive')}
+          {mobileLink('vault', 'Past seasons')}
           <button type="button" onClick={onOpenSyncModal}>Team settings</button>
         </nav>
       </div>
@@ -60,10 +60,11 @@ export default function Header({ activeTab, setActiveTab, liveData, selectedGw, 
       </nav>
       {inResearch && <nav className="mobile-links" aria-label="Research">{research.map(id => mobileLink(id))}</nav>}
       <div className="squad-source">
-        <span>{manager ? `${manager.manager_name} #${manager.entry_id} · Squad GW${liveData.source_gameweek}` : 'Demo squad'} · {liveData.season} · {liveData.gameweek < latestGw ? 'Archive' : 'Planning'} GW{liveData.gameweek}</span>
+        <span>{manager ? `${manager.manager_name} #${manager.entry_id} · Squad GW${liveData.source_gameweek}` : 'Demo squad'} · {liveData.season}
+          {liveData.gameweek < latestGw ? ' · Past GW' + liveData.gameweek : manager && ' · GW' + liveData.gameweek}</span>
         <span className="font-mono">{Number.isFinite(updated)
-          ? `${now - updated > 172800000 ? 'Older snapshot · ' : ''}${manager ? 'Synced' : 'Checked'} ${new Date(updated).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST`
-          : 'Update time unavailable'}</span>
+          ? `${now - updated > 172800000 ? 'Older update · ' : ''}${manager ? 'Synced' : 'Checked'} ${new Date(updated).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST`
+          : 'Update time unknown'}</span>
       </div>
     </header>
   );

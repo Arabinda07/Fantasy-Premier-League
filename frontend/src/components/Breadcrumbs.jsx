@@ -14,13 +14,13 @@ export default function Breadcrumbs({
   onClearSubItem
 }) {
   const tabLabels = {
-    pitch: 'My Lineup',
-    transfers: 'Transfer Planner',
-    rivals: 'Mini-Leagues & Rivals',
-    fixtures: 'Fixture Ticker',
-    market: 'Price Trends',
-    math: 'Points Forecaster',
-    vault: 'Historical Vault'
+    pitch: 'Lineup',
+    transfers: 'Planner',
+    rivals: 'Rivals',
+    fixtures: 'Fixtures',
+    market: 'Prices',
+    math: 'Forecasts',
+    vault: 'History'
   };
 
   const resolvedSubItem = subItem || (
@@ -44,7 +44,7 @@ export default function Breadcrumbs({
     return null;
   }
 
-  const currentTabLabel = tabLabels[activeTab] || 'Matchday Starting XI';
+  const currentTabLabel = tabLabels[activeTab] || 'Lineup';
 
   return (
     <div className="breadcrumbs-bar">

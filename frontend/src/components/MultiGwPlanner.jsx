@@ -14,7 +14,7 @@ function WeeklyPoints({ roadmap }) {
   const compare = roadmap.some(row => row.moves.length && row.gain != null);
   return (
     <details className="plan-totals">
-      <summary>{roadmap.length}-week projection{total != null && <b className="font-mono"> {total.toFixed(1)} pts</b>}</summary>
+      <summary>{roadmap.length}-week points{total != null && <b className="font-mono"> {total.toFixed(1)} pts</b>}</summary>
       <table className="roll-table">
         <thead><tr><th>Week</th><th>After hits</th>{compare && <th>vs holding</th>}</tr></thead>
         <tbody>{roadmap.map(row => <tr key={row.gw}>
@@ -36,12 +36,12 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
   const [selection, setSelection] = useState(() => comparePlayer?.player_code &&
     !squadPlayers.some(p => String(p.player_code) === String(comparePlayer.player_code))
     ? { inCode: String(comparePlayer.player_code) } : null);
-  const closed = participated === false || !starters.length ? 'No squad' : is_completed ? 'Gameweek complete' : archive ? 'Archived gameweek'
+  const closed = participated === false || !starters.length ? 'No squad' : is_completed ? 'Gameweek complete' : archive ? 'Past gameweek'
     : synced && forecast_gameweek !== gameweek ? 'Forecast unavailable' : null;
   const { ready, passed, deadline } = useDeadline(liveData, !closed);
   if (closed || (passed && synced)) return <div className="wire planner-view">
     <h1>GW{gameweek} · {closed || 'Deadline passed'}</h1>
-    <p>{passed && deadline + ' · '}No transfer advice for this week.</p>
+    {passed && <p className="font-mono">{deadline}</p>}
   </div>;
   if (!ready) return <Loading split label="Checking deadline…" />;
 
@@ -71,7 +71,7 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
         {roadmap.length > 1 && <WeeklyPoints roadmap={roadmap} />}
         {!passed && week.moves.length > 0 && <p>{PLAN_COPY.verify}</p>}
       </> : <div>
-        <p role="status">{PLAN_COPY.unavailable} There’s no recommendation to move or hold.</p>
+        <p role="status">{PLAN_COPY.unavailable}</p>
         <button type="button" className="wire-link" onClick={onRetry}>Retry</button>
       </div>}
       {canCompare ? (
@@ -81,7 +81,7 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
               selection={selection} onInspectPlayer={onInspectPlayer} onSelect={setSelection} />
           </React.Suspense>
         </section>
-      ) : <p role="status">Player forecasts unavailable for GW{gw}.</p>}
+      ) : <p role="status">GW{gw} player forecasts unavailable</p>}
     </div>
   );
 }

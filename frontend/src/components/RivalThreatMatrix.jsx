@@ -6,7 +6,7 @@ import { linkedPlayer } from '../utils/playerComparison';
 const rank = r => r?.rank > 0 ? '#' + r.rank : '—';
 
 function gap(total, rival) {
-  if (!Number.isFinite(total) || !Number.isFinite(rival.points)) return 'Gap unavailable';
+  if (!Number.isFinite(total) || !Number.isFinite(rival.points)) return 'Gap unknown';
   const diff = total - rival.points;
   if (!diff) return 'Level on points';
   return Math.abs(diff) + (Math.abs(diff) === 1 ? ' pt ' : ' pts ') + (diff < 0 ? 'behind' : 'ahead');
@@ -29,7 +29,7 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
   if (!rivals.length) return <div className="wire league">
     <h1>{league}</h1>
     {me?.rank > 0 && <strong className="font-mono">{rank(me)}</strong>}
-    <p role="status">{profile?.league_id ? 'No rival squads available. Check your league ID.' : 'Add a league ID to compare squads.'}</p>
+    <p role="status">{profile?.league_id ? 'No rival squads available. Check your league ID.' : 'Add your league ID.'}</p>
     {profile?.league_id && onRetry && <button type="button" onClick={onRetry} className="wire-link">Retry</button>}
     <button type="button" onClick={onConnect} className="wire-link">Team settings</button>
   </div>;
@@ -50,24 +50,24 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
 
   return <div className="wire league">
     <header>
-      <p>{league} · {me?.rank > 0 ? <>Your rank <b className="font-mono">{rank(me)}</b></> : 'Rank unavailable'}</p>
-      <h1>{me?.rank === 1 ? 'Leading the league' : <span className="font-mono">{gap(total, priority)}</span>}</h1>
-      <p>{above ? 'One place above' : closest ? 'Closest tracked rival' : 'Tracked rival'} · {priority.manager_name}
+      <p>{league} · {me?.rank > 0 ? <>Your rank <b className="font-mono">{rank(me)}</b></> : 'Rank unknown'}</p>
+      <h1>{me?.rank === 1 ? 'League leader' : <span className="font-mono">{gap(total, priority)}</span>}</h1>
+      <p>{above ? 'One place above' : closest ? 'Closest rival' : 'Rival'} · {priority.manager_name}
         {me?.rank === 1 && <> · <span className="font-mono">{gap(total, priority)}</span></>}</p>
     </header>
 
     <section aria-labelledby="duel-title">
       <h2 tabIndex={-1} ref={heading} id="duel-title">You vs {rival.manager_name}</h2>
       {rival !== priority && <p className="font-mono">{gap(total, rival)}</p>}
-      {comparable ? <p><strong className="font-mono">{swing > 0 ? '+' : ''}{swing.toFixed(1)} pts</strong> projected swing for you<br />
-        Unique picks include the bench. No captain bonus or starting XI forecast.</p>
-        : <p role="status">Squad projections unavailable for this rival.</p>}
+      {comparable ? <p><strong className="font-mono">{swing > 0 ? '+' : ''}{swing.toFixed(1)} pts</strong> · Expected points difference<br />
+        Bench included · No captain bonus</p>
+        : <p role="status">Can’t compare these squads.</p>}
       <div className="duel" style={{ gridTemplateRows: `repeat(${rowCount}, auto)` }}>
         {sides.map(([name, cap, picks, sum], side) => <div key={side}>
           <h3>{name}</h3>
           <p>Captain <b>{cap || 'unknown'}</b></p>
           {comparable && <>
-            <p>Unique picks {Number.isFinite(sum) && <span className="font-mono">{sum.toFixed(1)} pts</span>}</p>
+            <p>Different players {Number.isFinite(sum) && <span className="font-mono">{sum.toFixed(1)} pts</span>}</p>
             {!picks.length && <p>All picks shared</p>}
             {[...picks].sort((a, b) => b.xp - a.xp).map((p, i) => {
               const player = linkedPlayer(allPlayers, p.name);
@@ -84,12 +84,12 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
     </section>
 
     <section className="league-table">
-      <h2>Standings</h2>
+      <h2>Rivals</h2>
       {useStandings && !me && <>
-        <p role="status">{rows.length ? 'Your standings row is unavailable.' : 'Standings unavailable.'}</p>
+        <p role="status">{rows.length ? 'Your rank is unknown.' : 'Table unavailable.'}</p>
         {onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>}
       </>}
-      <p>Tracked rivals · Select a manager to compare</p>
+      <p className="sr-only">Select a manager to compare</p>
       {Number.isFinite(total) && <div><span className="font-mono">{rank(me)}</span><b>You</b><b className="font-mono">{total} pts</b></div>}
       {rivals.map(r => <button key={r.entry_id} type="button" aria-pressed={r === rival}
         onClick={() => { select(r.entry_id); heading.current.focus(); heading.current.scrollIntoView({ block: 'start' }); }}>

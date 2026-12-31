@@ -24,9 +24,9 @@ try {
   });
   await test('waiting at the limit earns no extra transfer and no invented points', async () => {
     const view = week => render('TransferBreakdownModal', { week: { gw: 18, moves: [], ...week } });
-    assert.match(await view({ before: 5, next: 5 }), /sixth transfer/);
+    assert.match(await view({ before: 5, next: 5 }), /5 FT limit reached/);
     const move = { moves: [{ out: 'Old', in: 'New' }], net_xp: 50 };
-    assert.match(await view(move), /No projection for holding/);
+    assert.match(await view(move), /Hold points unavailable/);
     assert.doesNotMatch(await view(move), /vs holding|NaN/);
     assert.match(await view({ ...move, hold_xp: 47, gain: 3 }), /\+3\.0 pts.*vs holding/s);
   });

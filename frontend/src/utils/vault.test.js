@@ -3,9 +3,9 @@ import { playerSeasons, seasonStory } from './vault.js';
 
 const peak = { top_points_name: 'Salah', top_points: 344, top_scorer_name: 'Salah' };
 const split = { top_points_name: 'Palmer', top_points: 244, top_scorer_name: 'Haaland' };
-assert.match(seasonStory([peak, split], peak), /highest/);
-assert.match(seasonStory([peak, split], split), /Haaland.*Palmer/);
-assert.match(seasonStory([peak, {}], peak), /both goals and FPL points/);
+assert.match(seasonStory([peak, split], peak), /Best score/);
+assert.match(seasonStory([peak, split], split), /Palmer.*Most points.*Haaland.*Most goals/);
+assert.match(seasonStory([peak, {}], peak), /Most goals and points/);
 
 const record = { player_code: 1, web_name: 'Salah', season: '2023-24' };
 const starter = { ...record, is_starter: 1, minutes: 2500 };

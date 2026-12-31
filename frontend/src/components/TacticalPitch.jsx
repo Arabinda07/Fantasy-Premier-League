@@ -15,45 +15,45 @@ const goals = { pure_xp: 'Max points', rank_protect: 'Protect lead', differentia
 const money = n => Number.isFinite(n) ? '£' + n.toFixed(1) + 'm' : '—';
 const points = n => Number.isFinite(n) ? n.toFixed(1) : '—';
 
-function Briefing({ week, gameweek, onReview, onPlan, synced, replay }) {
+function Briefing({ week, gameweek, onReview, onPlan, synced, replay, planCaptain }) {
   const count = week?.moves.length;
   if (!week) return <header>
-    <h1>Check your XI</h1>
-    <p>{PLAN_COPY.unavailable}</p>
-    <button type="button" onClick={onPlan}>Open Planner →</button>
+    <h1>{PLAN_COPY.unavailable}</h1>
+    <button type="button" onClick={onPlan}>Planner →</button>
   </header>;
   return (
     <header className="lineup-grid briefing">
       <div>
-        <h1>{count ? count + (count === 1 ? ' transfer' : ' transfers') + ' proposed' : 'Keep your squad'}</h1>
-        <p>{synced ? 'Estimated' : 'Plan assumes'} <b className="font-mono">{week.before ?? '—'}</b> free {week.before === 1 ? 'transfer' : 'transfers'}
-          <strong className="font-mono">{week.hit == null ? ' · Hit unknown' : week.hit ? ' · ' + week.hit + '-point hit' : ' · No hit'}</strong>
+        <h1>{count ? count + (count === 1 ? ' transfer' : ' transfers') : 'Hold'}</h1>
+        <p>{synced ? 'Estimated' : 'Assumes'} <b className="font-mono">{week.before ?? '—'} FT</b>
+          <strong className="font-mono">{week.hit == null ? ' · Hit unknown' : week.hit ? ' · −' + week.hit + ' pts' : ' · No hit'}</strong>
         </p>
         {count > 0 && <ul className="move-list">
           {week.moves.map((move, i) => <li key={i}>
             <span>{move.out}</span><span aria-hidden="true">→</span><span className="sr-only"> replaced by </span><strong>{move.in}</strong>
           </li>)}
         </ul>}
+        {planCaptain && <p>Plan captain · <strong>{planCaptain.web_name}</strong></p>}
         <div className="lineup-actions">
           <button type="button" className="wire-action is-primary" disabled={!onReview} onClick={onReview}>{count ? 'Review transfers' : 'Review plan'}</button>
-          <button type="button" onClick={onPlan}>Open Planner →</button>
+          <button type="button" onClick={onPlan}>Planner →</button>
         </div>
-        <p>{replay ? PLAN_COPY.replay : PLAN_COPY.confirm}</p>
+        {!replay && <p>{PLAN_COPY.confirm}</p>}
       </div>
       <div>
         <table className="roll-table">
-          <caption className="sr-only">GW{gameweek} transfer plan compared with rolling</caption>
-          <thead><tr><th>GW{gameweek} impact</th><th>Plan</th>{count > 0 && <th>Roll</th>}</tr></thead>
+          <caption className="sr-only">GW{gameweek} transfer plan compared with holding. FT means free transfers.</caption>
+          <thead><tr><th>GW{gameweek} points</th><th>Plan</th>{count > 0 && <th>Hold</th>}</tr></thead>
           <tbody>
-            <tr><th>Points after hits</th><td>{points(week.net_xp)}</td>{count > 0 && <td>{points(week.hold_xp)}</td>}</tr>
-            <tr><th>Hit</th><td>{week.hit ?? '—'}</td>{count > 0 && <td>0</td>}</tr>
-            <tr><th>Bank after</th><td>{money(week.bank)}</td>{count > 0 && <td>{money(week.bankBefore)}</td>}</tr>
-            {gameweek < 38 && <tr><th>Free transfers next GW</th><td>{week.next ?? '—'}</td>
+            <tr><th>Net points</th><td>{points(week.net_xp)}</td>{count > 0 && <td>{points(week.hold_xp)}</td>}</tr>
+            {week.hit !== 0 && <tr><th>Hit</th><td>{week.hit ?? '—'}</td>{count > 0 && <td>0</td>}</tr>}
+            <tr><th>Bank</th><td>{money(week.bank)}</td>{count > 0 && <td>{money(week.bankBefore)}</td>}</tr>
+            {gameweek < 38 && <tr><th>Next GW FT</th><td>{week.next ?? '—'}</td>
               {count > 0 && <td>{week.before == null ? '—' : Math.min(5, week.before + 1)}</td>}</tr>}
           </tbody>
         </table>
         {count > 0 && <p>{week.gain == null ? PLAN_COPY.noComparison :
-          <strong className="font-mono">{week.gain > 0 ? '+' : ''}{points(week.gain)} pts vs rolling</strong>}</p>}
+          <strong className="font-mono">{week.gain > 0 ? '+' : ''}{points(week.gain)} pts vs holding</strong>}</p>}
       </div>
     </header>
   );
@@ -127,7 +127,7 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
     const change = !other || strategy || rebuild ? '' :
       !inOtherXI && !inOtherBench ? (comparing ? 'In' : 'Out') :
       slot && inOtherXI ? (comparing ? 'Benched' : 'Will start') :
-      !slot && inOtherBench ? (comparing ? 'Promoted' : 'To bench') : '';
+      !slot && inOtherBench ? (comparing ? 'From bench' : 'To bench') : '';
     const original = current.starters.concat(current.bench).find(q => q.player_code === p.player_code);
     const fixture = liveData.dixon_coles_fixtures?.find(f => f.home_team === p.team || f.away_team === p.team);
     const player = stale ? { web_name: p.web_name, position: p.position, team: p.team, player_code: p.player_code,
@@ -139,7 +139,7 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
       onSelect={() => swapping ? selectPlayer(p) : onInspectPlayer(player)} />;
   }
   if (empty) return <div className="lineup"><h1>No squad for GW{gameweek}</h1>
-    <p>{liveData.participated === false ? 'This manager did not enter this gameweek.' : 'Squad unavailable.'} Choose another gameweek above.</p></div>;
+    <p>{liveData.participated === false && 'No entry. '}Choose another gameweek.</p></div>;
 
   return (
     <div className="wire lineup" onKeyDown={e => {
@@ -149,20 +149,21 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
       swapButton.current.focus();
     }}>
       <div className="lineup-top">
-        <span className="wire-slug">Gameweek {gameweek} · {completed ? 'Final score' : archive ? 'Archived projection' : replay ? 'Demo replay' : 'Matchday briefing'}</span>
+        <span className="wire-slug">GW{gameweek}{completed ? ' · Final score' : archive ? ' · Past forecast' : replay ? ' · Demo replay' : canEdit && week ? ' · This week' : ''}</span>
         {planning && (deadline ? <span className="font-mono">{passed ? 'Deadline passed' : 'Deadline'} · {deadline}</span>
           : ready ? <a href="https://fantasy.premierleague.com/my-team" target="_blank" rel="noopener noreferrer">Check deadline on FPL ↗</a>
           : <span>Checking deadline…</span>)}
       </div>
       {planning && synced && !ready ? <Loading split label="Loading squad…" /> : canEdit ? <Briefing week={week} gameweek={gameweek} synced={synced} replay={replay}
+        planCaptain={proposal?.starters.find(p => p.is_captain)}
         onReview={ready ? () => setDialog('plan') : undefined} onPlan={() => onNavigateTab('transfers')} />
         : <header>
-          <h1>{completed ? (liveData.event_points ?? '—') + ' points' : passed ? 'Deadline passed' : stale ? 'Forecast unavailable' : 'Archived XI'}</h1>
-          <p>{completed && liveData.event_rank ? 'Gameweek rank #' + Number(liveData.event_rank).toLocaleString() + ' · ' : ''}
-            {stale && !completed && liveData.forecast_gameweek ? 'Player projections are from GW' + liveData.forecast_gameweek + '. ' : ''}
-            {completed ? 'Chip played · ' + (chips[manager?.active_chip] ?? 'None') : 'No transfer advice for this week.'}</p>
+          <h1>{completed ? (liveData.event_points ?? '—') + ' points' : passed ? 'Deadline passed' : stale ? 'Forecast unavailable' : 'Past XI'}</h1>
+          <p>{completed && liveData.event_rank ? 'GW rank #' + Number(liveData.event_rank).toLocaleString() + ' · ' : ''}
+            {stale && !completed && liveData.forecast_gameweek ? 'Forecast from GW' + liveData.forecast_gameweek + ' · ' : ''}
+            {completed ? 'Chip · ' + (chips[manager?.active_chip] ?? 'None') : 'Read-only'}</p>
         </header>}
-      {canEdit && week && !proposal && <p>No matching proposed XI is available.</p>}
+      {canEdit && week && !proposal && <p>Proposed XI unavailable</p>}
 
       <div className="lineup-tools">
         <div className="lineup-actions">
@@ -172,7 +173,7 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
           </ChoiceGroup>}
           {canEdit && liveData.strategies && <label>Goal
             <select value={strategy && !rebuild ? view : ''} onChange={e => chooseView(e.target.value || 'current')}>
-              <option value="">As picked</option>
+              <option value="">Current picks</option>
               {Object.entries(goals).map(([key, name]) => validPreview(liveData.strategies[key]) &&
                 <option key={key} value={key}>{name}</option>)}
             </select>
@@ -191,7 +192,7 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
             chooseView(view === 'proposed' ? 'proposed' : 'current');
             if (!rebuild) onSelectChip('none');
           }}>Reset</button>}
-          <button type="button" className="lineup-review" disabled={!ready} onClick={() => setDialog('check')}>Review checklist →</button>
+          <button type="button" className="lineup-review" disabled={!ready} onClick={() => setDialog('check')} aria-label="Review checklist">Checklist →</button>
         </div>}
       </div>
 
@@ -201,16 +202,16 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
             <h2 id="xi-title">{completed ? 'Starting XI' : label} <small className="font-mono">{rows.slice(1).map(row => row.length).join('-')}</small></h2>
             {!completed && !stale && <strong className="font-mono" aria-live="polite">{points(total)} <small>xP</small></strong>}
           </div>
-          {!completed && !stale && <p>{simulated && 'Simulation · '}
-            {chip === 'bboost' ? 'All 15 score. ' : ''}{total == null ? 'Projection unavailable' : 'Captain included'}{comparing && week.hit ? ', before the ' + week.hit + '-point hit' : ''}.
-            {strategy && ' Goal applies to your current squad.'}
-            {rebuild && ' Separate chip squad. The transfer plan above does not apply.'}</p>}
+          {!completed && !stale && <p>{simulated && 'What-if · '}
+            {chip === 'bboost' ? 'All 15 score. ' : ''}{total == null ? 'Points unavailable' : 'Includes captain'}{comparing && week.hit ? ' · Before ' + week.hit + '-point hit' : ''}
+            {strategy && ' · Current squad only'}
+            {rebuild && ' · Separate chip squad. Ignore the transfer plan.'}</p>}
           {swapping && <div className="swap-help" role="status">
             {selected ? <>{selected.web_name} selected · <button type="button" onClick={() => {
               setSelected(null);
               swapButton.current.focus();
             }}>Cancel (Esc)</button></>
-              : (notice || 'Pick a starter and a substitute to swap.')}
+              : (notice || 'Pick a starter and a substitute.')}
           </div>}
           <div className="xi-formation">
             {rows.map((row, i) => <div className="xi-row" key={i} role="group" aria-label={['Goalkeeper','Defenders','Midfielders','Forwards'][i]}>
@@ -244,7 +245,6 @@ export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPl
             <ol className="xi-bench">
               {bench.map(p => <li key={p.player_code}>{playerCard(p, benchSlot(bench, p))}</li>)}
             </ol>
-            <p>{swapping ? 'Select a player to test a swap.' : 'Select a player for their scouting report.'}</p>
           </section>
         </aside>
       </div>

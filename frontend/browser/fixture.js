@@ -1,6 +1,8 @@
 import { test as base, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 export { expect };
+export const { latestGameweek: gw } = JSON.parse(readFileSync(new URL('../public/data/matchday_index.json', import.meta.url)));
 export const test = base.extend({
   firstVisit: [false, { option: true }],
   page: async ({ page, firstVisit }, runTest) => {
@@ -9,7 +11,7 @@ export const test = base.extend({
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.hostname !== '127.0.0.1') return route.abort();
-      if (url.pathname === '/api/deadlines') return route.fulfill({ json: { 18: '2026-12-30T11:00:00Z' } });
+      if (url.pathname === '/api/deadlines') return route.fulfill({ json: { [gw]: '2026-12-30T11:00:00Z' } });
       if (url.pathname.startsWith('/api/')) return route.fulfill({ json: { success: false } });
       return route.continue();
     });

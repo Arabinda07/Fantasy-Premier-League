@@ -28,19 +28,14 @@ export class ErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
-      const componentName = this.props.componentName || 'This View';
+      const componentName = this.props.componentName || 'Page';
 
       return (
         <div className="error-boundary-container" role="alert">
           <div className="error-boundary-card">
             <div className="error-boundary-header">
               <WarningCircle size={28} weight="fill" className="error-icon" />
-              <div>
-                <h3 className="error-title">{componentName} Encountered a Rendering Error</h3>
-                <p className="error-subtitle">
-                  The application isolated this issue to prevent crashing your session.
-                </p>
-              </div>
+              <h3 className="error-title">{componentName} unavailable</h3>
             </div>
 
             {import.meta.env.DEV && this.state.error && (
@@ -59,7 +54,7 @@ export class ErrorBoundary extends Component {
                 onClick={this.handleReset}
               >
                 <ArrowClockwise size={16} weight="bold" />
-                Retry {componentName}
+                Retry<span className="sr-only"> {componentName}</span>
               </button>
             </div>
           </div>

@@ -5,7 +5,7 @@ const tabs = { lineup: 'pitch', planner: 'transfers', rivals: 'rivals', fixtures
 const dialogs = {
   settings: '.masthead .team-settings',
   transfers: 'button:text-is("Review transfers")',
-  checklist: 'button:has-text("Review checklist")',
+  checklist: 'button[aria-label="Review checklist"]',
   player: '.xi-pick',
   match: '.xi-fixture',
   history: '.vault-line button',

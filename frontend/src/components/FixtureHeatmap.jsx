@@ -64,12 +64,12 @@ export default function FixtureHeatmap({ fixturesData, teamsData, selectedGw, on
         </ChoiceGroup>
       </div>
       {!fixturesData?.length || !teamsData?.length || !run.length ? <>
-        <p role="status">Fixture schedule unavailable.</p>
+        <p role="status">Fixtures unavailable.</p>
         {onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>}
       </> : !rows.length ? <p role="status">No squad teams available.</p> : <>
-          <p>FDR 1 easy to 5 hard · H home · A away</p>
+          <p>FDR 1 easy – 5 hard · H home · A away</p>
           {run.length > 1 && <p>Biggest swing · ↓ easier · ↑ harder</p>}
-          <p>Average difficulty, GW{run[0]}{run.length > 1 && '–' + run.at(-1)}. Both games count in doubles. Blanks don’t count.</p>
+          <p>Average per match · GW{run[0]}{run.length > 1 && '–' + run.at(-1)} · Doubles count both games · Blanks don’t count</p>
           <div className="fixture-scroll" key={horizon} tabIndex={0} role="region" aria-label="Fixture schedule">
             <table className="heatmap-table font-mono" data-window={horizon} aria-label="Fixture difficulty">
               <thead><tr>

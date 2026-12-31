@@ -9,7 +9,7 @@ Run these commands from `frontend/` after `npm ci`. Use the pinned Playwright Ch
 | `npm run test:browser` | Chromium interaction, recovery, accessibility and screenshot checks on port 5184 |
 | `npm run test:performance` | Production build and a separate Chromium profile on port 4189 |
 
-The browser suite uses the repository’s local GW18 demo, a fixed date in December 2026, local variable fonts, mocked FPL endpoints and synthetic connected manager IDs. No live account is required. Run against the checked-out app with no other edits in progress. The profile uses real resource timings. Compare several runs on the same machine before acting on a change in timing.
+The browser suite uses the latest local demo week, a fixed date in December 2026, local variable fonts, mocked FPL endpoints and synthetic connected manager IDs. The Planner hit test supplies its own move. No live account is required. Run against the checked-out app with no other edits in progress. The profile uses real resource timings. Compare several runs on the same machine before acting on a change in timing.
 
 ## Screenshot review
 

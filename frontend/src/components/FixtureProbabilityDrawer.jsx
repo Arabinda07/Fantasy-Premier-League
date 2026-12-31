@@ -15,7 +15,7 @@ function ScoreMatrix({ scores }) {
   return (
     <details>
       <summary>Score probabilities</summary>
-      <p>Home goals down the side, away goals across the top. A dash means no forecast was published for that score.</p>
+      <p>Home goals down the side · Away goals across the top · Dash means unavailable</p>
       <table className="font-mono" aria-label="Score probabilities">
         <thead><tr><th scope="col">H/A</th>{axis.map(a => <th key={a} scope="col">{a}</th>)}</tr></thead>
         <tbody>{axis.map(h => <tr key={h}>
@@ -48,7 +48,7 @@ export default function FixtureProbabilityDrawer({ isOpen, onClose, fixtureData,
             Close
           </button>
         </div>
-        {!fixture ? <p>No forecast available for this match.</p> : <>
+        {!fixture ? <p>No forecast available.</p> : <>
           <dl className="match-outcomes">
             {[[home, fixture.home_win_prob], ['Draw', fixture.draw_prob], [away, fixture.away_win_prob]].map(([name, probability]) =>
               <div key={name}><dt>{name}</dt><dd className="font-mono">{percent(probability)}</dd></div>)}
@@ -63,7 +63,7 @@ export default function FixtureProbabilityDrawer({ isOpen, onClose, fixtureData,
             <div><dt>{home}</dt><dd className="font-mono">{goals(fixture.expected_home_goals)}</dd></div>
             <div><dt>{away}</dt><dd className="font-mono">{goals(fixture.expected_away_goals)}</dd></div>
             <div><dt>Both teams to score</dt><dd className="font-mono">{percent(fixture.btts_prob)}</dd></div>
-            <div><dt>Three or more goals</dt><dd className="font-mono">{percent(fixture.over_2_5_prob)}</dd></div>
+            <div><dt>3+ goals</dt><dd className="font-mono">{percent(fixture.over_2_5_prob)}</dd></div>
           </dl>
           <ScoreMatrix scores={fixture.most_likely_scorelines ?? []} />
         </>}

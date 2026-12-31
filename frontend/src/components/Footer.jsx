@@ -9,8 +9,6 @@ export default function Footer({ onNavigateTab }) {
       <div className="footer-simple-inner">
         <div className="footer-brand-meta">
           <span className="footer-copyright">© {currentYear} FPL Dugout</span>
-          <span className="footer-divider">·</span>
-          <span className="footer-tagline">Smart Squad & Matchday Planner</span>
         </div>
 
         {onNavigateTab && (
@@ -20,35 +18,35 @@ export default function Footer({ onNavigateTab }) {
               className="footer-nav-link"
               onClick={() => onNavigateTab('pitch')}
             >
-              My Lineup
+              Lineup
             </button>
             <button
               type="button"
               className="footer-nav-link"
               onClick={() => onNavigateTab('transfers')}
             >
-              Transfer Planner
+              Planner
             </button>
             <button
               type="button"
               className="footer-nav-link"
               onClick={() => onNavigateTab('rivals')}
             >
-              Mini-Leagues
+              Rivals
             </button>
             <button
               type="button"
               className="footer-nav-link"
               onClick={() => onNavigateTab('fixtures')}
             >
-              Fixture Ticker
+              Fixtures
             </button>
             <button
               type="button"
               className="footer-nav-link"
               onClick={() => onNavigateTab('vault')}
             >
-              Historical Archive
+              History
             </button>
           </nav>
         )}

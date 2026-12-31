@@ -801,15 +801,6 @@ body:has(.matchday-dialog[open]) {
   font-weight: 600;
 }
 
-.footer-divider {
-  color: var(--border-medium);
-}
-
-.footer-tagline {
-  color: var(--text-muted);
-  font-size: var(--text-md);
-}
-
 .footer-nav {
   display: flex;
   align-items: center;
@@ -859,12 +850,6 @@ body:has(.matchday-dialog[open]) {
     flex-wrap: wrap;
     gap: var(--space-4);
     font-size: var(--text-sm);
-  }
-  .footer-tagline {
-    display: none;
-  }
-  .footer-divider {
-    display: none;
   }
   .footer-nav {
     gap: var(--space-4);

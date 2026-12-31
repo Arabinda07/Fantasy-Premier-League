@@ -29,9 +29,9 @@ const emptyPlayers = [];
 function LoadError({ retry }) {
   return (
     <div className="error-boundary-container" role="alert">
-      <p>Unable to load data.</p>
+      <p>Data unavailable</p>
       <button type="button" className="btn btn-secondary error-retry-btn" onClick={retry}>Retry</button>
-      <a className="wire-link" href="#vault">Historical Vault</a>
+      <a className="wire-link" href="#vault">Past seasons</a>
     </div>
   );
 }
@@ -135,13 +135,13 @@ function AppContent({ initialMatchday, activeTab, params }) {
         if (team.league) params.set('league_id', team.league);
         const response = await fetch(`/api/sync?${params}`, { signal });
         if (!response.headers.get('content-type')?.includes('application/json')) {
-          throw new Error('FPL is unavailable. Try again in a few minutes.');
+          throw new Error('FPL unavailable. Try again shortly.');
         }
         sync = await response.json();
         if (!response.ok || !sync.success || Number(sync.manager_profile?.entry_id) !== Number(team.entry)) {
-          throw new Error(sync.error === 'ENTRY_NOT_FOUND' ? 'Team not found. Check your FPL Team ID.' : 'Unable to load your squad. Try again.');
+          throw new Error(sync.error === 'ENTRY_NOT_FOUND' ? 'Team not found. Check your Team ID.' : 'Sync failed. Try again.');
         }
-        if (sync.manager_profile.squad_picks?.length !== 15) throw new Error('No full squad available for this week. Try another gameweek.');
+        if (sync.manager_profile.squad_picks?.length !== 15) throw new Error('Incomplete squad. Try another gameweek.');
         sync.source_gameweek ??= sync.gameweek;
         sync.gameweek = gw;
         sync.is_completed = gw < initialMatchday.gameweek && sync.source_gameweek === gw;
@@ -171,8 +171,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
       setLiveData(payload);
       if (submitted) {
         window.location.hash = route('pitch', { chip: 'none' });
-        const name = payload.manager_profile?.manager_name;
-        toast({ body: `Squad synced${name ? ` for ${name}` : ''}` });
+        if (isOnboardingOpen) toast({ body: 'Squad synced' });
       }
       return true;
     } catch (err) {
@@ -209,7 +208,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
       localStorage.setItem('fpl_synced_entry_id', entry);
       if (league) localStorage.setItem('fpl_synced_league_id', league);
       else localStorage.removeItem('fpl_synced_league_id');
-    } catch { toast({ body: 'Team connected for this visit only.' }); }
+    } catch { toast({ body: 'Connected for this visit only.' }); }
     return true;
   };
   const handleExploreDemo = () => {
@@ -327,7 +326,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
           <Suspense fallback={loading}>
             {/* View 1: Tactical Pitch & Matchday Projections */}
             {activeTab === 'pitch' && (
-              <ErrorBoundary componentName="Tactical Pitch">
+              <ErrorBoundary componentName="Lineup">
                 <div className="surface-scope-pitch" role="tabpanel" id="panel-pitch" aria-labelledby="tab-pitch">
                   <TacticalPitch
                     liveData={liveData}
@@ -351,7 +350,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* Transfer planner */}
             {activeTab === 'transfers' && (
-              <ErrorBoundary componentName="Multi-GW Planner">
+              <ErrorBoundary componentName="Planner">
                 <div className="surface-scope-planner" role="tabpanel" id="panel-transfers" aria-labelledby="tab-transfers">
                   {comparePlayer && Object.hasOwn(TAB_TO_HASH, origin) && (
                     <a href={route(origin, { player: comparePlayer })} className="wire-link">Back to {comparePlayer.web_name}’s report</a>
@@ -372,7 +371,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* View 3: Rival Threat Matrix & Game Theory View */}
             {activeTab === 'rivals' && (
-              <ErrorBoundary componentName="Rival Radar">
+              <ErrorBoundary componentName="Rivals">
                 <div className="surface-scope-rivals" role="tabpanel" id="panel-rivals" aria-labelledby="tab-rivals">
                   <RivalThreatMatrix onRetry={() => connection ? selectMatchday(selectedGw) : retry()}
                     onConnect={() => setIsSyncModalOpen(true)}
@@ -386,7 +385,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* View 4: Fixture Heatmap & Schedule Dynamics */}
             {activeTab === 'fixtures' && (
-              <ErrorBoundary componentName="Fixture Heatmap">
+              <ErrorBoundary componentName="Fixtures">
                 <div className="surface-scope-fixtures" role="tabpanel" id="panel-fixtures" aria-labelledby="tab-fixtures">
                   <FixtureHeatmap onRetry={retry}
                     fixturesData={data.fixtures_all}
@@ -401,7 +400,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* View 5: Market Price Velocity Ticker */}
             {activeTab === 'market' && (
-              <ErrorBoundary componentName="Market Velocity Ticker">
+              <ErrorBoundary componentName="Prices">
                 <div className="surface-scope-market" role="tabpanel" id="panel-market" aria-labelledby="tab-market">
                   <MarketVelocityTicker
                     week={selectedGw === initialMatchday.gameweek ? roadmap[0] : null}
@@ -416,7 +415,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* View 6: 11-Component Mathematical Studio */}
             {activeTab === 'math' && (
-              <ErrorBoundary componentName="Mathematical Studio">
+              <ErrorBoundary componentName="Forecasts">
                 <div className="surface-scope-studio" role="tabpanel" id="panel-math" aria-labelledby="tab-math">
                   <ComponentStudio onRetry={retry}
                     accuracy={data.accuracy_metrics}
@@ -429,7 +428,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
             {/* View 7: 10-Season Historical Vault & Time Machine */}
             {activeTab === 'vault' && (
-              <ErrorBoundary componentName="Historical Vault">
+              <ErrorBoundary componentName="Past seasons">
                 <div className="surface-scope-vault" role="tabpanel" id="panel-vault" aria-labelledby="tab-vault">
                   <HistoricalVault onRetry={retry} vaultData={data.historical_vault} />
                 </div>
@@ -440,7 +439,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
       </main>
 
       {/* Onboarding Gateway Modal for First-Time Visitors */}
-      <ErrorBoundary componentName="Onboarding">
+      <ErrorBoundary componentName="Team setup">
         <OnboardingModal
           isOpen={isOnboardingOpen && !vault && !playerName}
           onDismissStart={cancelSubmittedSync}
@@ -451,7 +450,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
       </ErrorBoundary>
 
       {/* 1-Click Live Team Sync Modal */}
-      <ErrorBoundary componentName="Team Sync">
+      <ErrorBoundary componentName="Team settings">
         <LiveTeamSyncModal
           isOpen={isSyncModalOpen}
           onDismissStart={cancelSubmittedSync}
@@ -467,7 +466,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
       </ErrorBoundary>
 
       {/* Dixon-Coles Fixture Probability Drawer */}
-      <ErrorBoundary componentName="Fixture Probability">
+      <ErrorBoundary componentName="Match preview">
         <FixtureProbabilityDrawer
           isOpen={!!activeDrawerFixture}
           onClose={handleCloseFixtureDrawer}
@@ -478,7 +477,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
 
       {/* Keep the same native dialog while lazy player data arrives. */}
       {inspectedPlayer && (
-        <ErrorBoundary componentName="Player DNA">
+        <ErrorBoundary componentName="Player report">
           <PlayerDNAInspector
             player={inspectedPlayer}
             gameweek={selectedGw}
@@ -517,7 +516,7 @@ export default function App() {
   if (!data && activeTab === 'vault') return (
     <main className="main-content surface-scope-vault">
       <a href="#lineup" className="wire-link">Back to Lineup</a>
-      <ErrorBoundary componentName="Historical Vault">
+      <ErrorBoundary componentName="Past seasons">
         <Suspense fallback={<Loading />}>
           {archive.error ? <LoadError retry={archive.retry} /> : archive.isLoading ? <Loading /> :
             <HistoricalVault vaultData={archive.data.historical_vault} onRetry={archive.retry} />}

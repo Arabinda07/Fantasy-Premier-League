@@ -27,7 +27,7 @@ export default function HistoricalVault({ vaultData, onRetry }) {
   const retry = onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>;
   if (!seasons.length) return <div className="vault view-fluid">
     <h1>{NAV_TABS.vault.label}</h1>
-    <p role="status">Season archive unavailable.</p>{retry}
+    <p role="status">Past seasons unavailable.</p>{retry}
   </div>;
   const index = Math.max(0, seasons.findIndex(row => row.season === season));
   const current = seasons[index];
@@ -43,7 +43,7 @@ export default function HistoricalVault({ vaultData, onRetry }) {
     <div className="vault view-fluid">
       <div className="vault-bar">
         <h1 tabIndex={-1} ref={heading}>{NAV_TABS.vault.label}</h1>
-        <ChoiceGroup className="vault-choices" label="Archive view" value={view} onChange={setView}>
+        <ChoiceGroup className="vault-choices" label="Past seasons view" value={view} onChange={setView}>
           {['Dream Team', 'Records', 'Seasons'].map(name => <Choice key={name} value={name} label={name} />)}
         </ChoiceGroup>
       </div>
@@ -66,7 +66,7 @@ export default function HistoricalVault({ vaultData, onRetry }) {
       </>}
       {view === 'Records' && <>
         <div className="vault-bar">
-          <h2>Single-season records</h2>
+          <h2>Season records</h2>
           <ChoiceGroup className="vault-choices" label="Rank players by" value={record} onChange={setRecord}>
             <Choice value="points" label="Points" />
             <Choice value="goals" label="Goals" />
@@ -84,7 +84,7 @@ export default function HistoricalVault({ vaultData, onRetry }) {
       </>}
       {view === 'Seasons' && <>
         <div className="vault-bar">
-          <h2>Compare seasons</h2>
+          <h2>Seasons</h2>
           <div className="vault-selector">
             <select aria-label="Sort seasons by" value={sort} onChange={event => setSort(event.target.value)}>
               {Object.entries(sortFields).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -121,11 +121,11 @@ function DreamTeam({ players, inspect, retry }) {
       ? rows.reduce((sum, row) => sum + row.total_points, 0).toLocaleString() : '—';
   }
 
-  if (!players.length) return <><p role="status">Dream Team unavailable for this season.</p>{retry}</>;
+  if (!players.length) return <><p role="status">Dream Team unavailable.</p>{retry}</>;
   return (
     <section className="vault-team">
       <div className="vault-bar">
-        <h2>Dream Team</h2>
+        <h2 className="sr-only">Dream Team</h2>
         <p>{starters.length === 11 && lines.slice(1).map(line => line.length).join('-') + ' · '}{total(starters)} starter pts</p>
       </div>
       {[...lines, bench].map((line, i) => (
@@ -163,7 +163,7 @@ function PlayerHistory({ player, rows, onClose }) {
         </p>
         <p>{selected.clean_sheets ?? '—'} clean sheets · {selected.bonus ?? '—'} bonus pts</p>
         <table>
-          <caption>Seasons in Dream Teams and records</caption>
+          <caption>Season by season</caption>
           <thead><tr><th>Season</th><th>Pts</th><th>Goals</th><th>Assists</th><th>Mins</th></tr></thead>
           <tbody>{rows.map(row => (
             <tr key={row.season} aria-current={row === selected ? 'true' : undefined}>

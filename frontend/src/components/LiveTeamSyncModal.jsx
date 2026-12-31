@@ -24,29 +24,26 @@ export function TeamForm({ connection, onSyncSuccess, onExploreDemo }) {
   }
 
   return <form className="sync-form" onSubmit={sync} onChange={() => { setError(''); setSaved(false); }}>
-    {onExploreDemo && <div>
-      <p>Try the lineup and compare transfers without a Team ID.</p>
-      <button type="button" className="wire-link" disabled={loading} onClick={onExploreDemo}>Explore demo lineup →</button>
-    </div>}
+    {onExploreDemo && <button type="button" className="wire-link" disabled={loading} onClick={onExploreDemo}>Try demo →</button>}
     <div className="form-group">
       <label className="form-label" htmlFor="fpl-entry-id">FPL Team ID</label>
       <input className="sync-input font-mono" id="fpl-entry-id" inputMode="numeric" required
         aria-describedby="team-help" pattern="[1-9][0-9]*" title="Enter the digits after /entry/, starting with 1–9."
         disabled={loading} value={entry} onChange={e => { setEntry(e.target.value.trim()); setLeague(''); }} />
-      <span className="input-help" id="team-help">Open Points on FPL and copy the number after /entry/ in the address bar. For example, /entry/<strong>9500404</strong>/history.</span>
+      <span className="input-help" id="team-help">Copy the number after /entry/ on FPL Points</span>
     </div>
     <div className="form-group">
       <label className="form-label" htmlFor="fpl-league-id">Mini-league ID (optional)</label>
       <input className="sync-input font-mono" id="fpl-league-id" inputMode="numeric"
         aria-describedby="league-help" pattern="[1-9][0-9]*" title="Enter the league number, starting with 1–9."
         disabled={loading} value={league} onChange={e => setLeague(e.target.value.trim())} />
-      <span className="input-help" id="league-help">To track rivals, copy the number after /leagues-classic/ in your league address.</span>
+      <span className="input-help" id="league-help">Copy the number after /leagues-classic/</span>
     </div>
     {error && <p role="alert">{error}</p>}
     <button className="btn-primary-action" type="submit" disabled={loading}>
-      {loading ? 'Syncing squad…' : onExploreDemo ? 'Connect squad and view lineup' : 'Sync team'}
+      {loading ? 'Syncing…' : onExploreDemo ? 'Connect squad' : 'Sync team'}
     </button>
-    <span role="status">{loading ? 'Fetching picks and transfer history…' : saved ? 'Squad refreshed.' : ''}</span>
+    <span role="status">{loading ? <span className="sr-only">Fetching picks and transfer history…</span> : saved ? 'Squad refreshed.' : ''}</span>
   </form>;
 }
 
@@ -72,11 +69,11 @@ export default function LiveTeamSyncModal({ isOpen, onClose, onDismissStart, onS
       </div>
       {manager && <section aria-label="Connected squad">
         <strong>{[manager.team_name, manager.manager_name].filter(Boolean).join(' · ') || 'Connected squad'}</strong>
-        <p className="font-mono">Bank {Number.isFinite(manager.bank) ? '£' + manager.bank.toFixed(1) + 'm' : '—'} · Estimated free transfers {manager.free_transfers ?? '—'}</p>
-        <p>Squad GW{sourceGw ?? '—'} · Planning GW{targetGw ?? '—'}
+        <p className="font-mono">Bank {Number.isFinite(manager.bank) ? '£' + manager.bank.toFixed(1) + 'm' : '—'} · Estimated FT {manager.free_transfers ?? '—'}</p>
+        <p>Squad GW{sourceGw ?? '—'} · This GW{targetGw ?? '—'}
           {timestamp && Number.isFinite(Date.parse(timestamp)) && ' · Synced ' + new Date(timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'}</p>
       </section>}
-      <p>Read-only access. If sync fails, your current squad stays in place.</p>
+      <p>Read-only access</p>
       <TeamForm connection={connection} onSyncSuccess={onSyncSuccess} />
       {connection && <button className="wire-link" type="button" onClick={disconnect}>Disconnect team</button>}
       {error && <p role="alert">{error}</p>}

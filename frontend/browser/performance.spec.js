@@ -41,11 +41,11 @@ test('profile production research views', async ({ page, baseURL }) => {
   }
   for (const pass of ['cold', 'warm']) {
     await measure(pass + 'Fixtures', () => page.locator('#tab-fixtures').click(), page.locator('.heatmap-table button').first());
-    await measure(pass + 'Forecaster', () => page.locator('#tab-math').click(), page.locator('.forecast-player').first());
+    await measure(pass + 'Forecasts', () => page.locator('#tab-math').click(), page.locator('.forecast-player').first());
   }
   await measure('filter', () => page.getByRole('searchbox').fill('Chelsea'), page.locator('.forecast-player').first().filter({ hasText: 'Chelsea' }));
   await page.getByRole('searchbox').clear();
-  await measure('simulation', () => page.getByText('Simulate changes', { exact: true }).click(), page.locator('.forecast li p').filter({ hasText: 'Simulation' }).first());
+  await measure('simulation', () => page.getByText('Try changes', { exact: true }).click(), page.locator('.forecast li p').filter({ hasText: 'What-if' }).first());
   const diagnostics = await page.evaluate(() => {
     const requests = {};
     for (const r of performance.getEntriesByType('resource')) {

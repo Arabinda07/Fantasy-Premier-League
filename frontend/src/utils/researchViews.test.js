@@ -26,7 +26,7 @@ try {
       gameweek: 7, player: { ...player, fixture_count: 0 },
       fixturesData: [{ event: 9, away_team: 'Club', home_team: 'Next' }],
     });
-    assert.match(html, /No fixture this week.*GW9.*Away at Next/s);
+    assert.match(html, /No fixture this week.*GW9.*Next.*\(A\).*Away/s);
   });
   for (const [name, props] of [
     ['ComponentStudio', {}], ['FixtureHeatmap', {}], ['HistoricalVault', {}],
@@ -41,7 +41,7 @@ try {
     const html = await render('RivalThreatMatrix', { liveData: { synced: true, manager_profile: {
       league_id: 1, rivals: [{ manager_name: 'Alex', entry_id: 3, rank: 9, total_points: 321 }],
     } } });
-    assert.match(html, /Standings unavailable.*Retry/s);
+    assert.match(html, /Table unavailable.*Retry/s);
     assert.doesNotMatch(html, /#9|321 pts/);
   });
   await test('a preview rejects a forecast for a different week', async () => {

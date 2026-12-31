@@ -17,14 +17,14 @@ try {
     ] };
     const view = league_standings => render('RivalThreatMatrix', { liveData: { manager_profile: profile, league_standings } });
     const demo = await view();
-    assert.match(demo, /Rank unavailable.*2 pts behind.*Near.*Standings.*Leader/s);
+    assert.match(demo, /Rank unknown.*2 pts behind.*Near.*Rivals.*Leader/s);
     assert.doesNotMatch(demo, /999|#3/);
     const synced = await view({ standings: { results: [{ entry: 2, rank: 2, total: 92 }, { entry: 3, rank: 3, total: 81 }] } });
     assert.match(synced, /#3.*11 pts behind.*Near/s);
     const partial = await view({ standings: { results: [{ entry: 2, rank: 2, total: 92 }] } });
-    assert.match(partial, /Rank unavailable.*Gap unavailable/s);
+    assert.match(partial, /Rank unknown.*Gap unknown/s);
     const missingTotal = await view({ standings: { results: [{ entry: 2, rank: 2 }, { entry: 3, rank: 3, total: 81 }] } });
-    assert.match(missingTotal, /#3.*Gap unavailable/s);
+    assert.match(missingTotal, /#3.*Gap unknown/s);
   });
   await test('Prices keeps the published margin independent of estimated sales', async () => {
     const owned = { web_name: 'Keeper', player_code: 1, position: 'GK', now_cost: 55, gw: 18 };
@@ -65,7 +65,7 @@ try {
     });
     assert.doesNotMatch(html, /bring in/);
     assert.match(html, /<button[^>]*disabled[^>]*>Review transfers/);
-    assert.match(html, /<button[^>]*disabled[^>]*>Review checklist/);
+    assert.match(html, /<button[^>]*disabled[^>]*aria-label="Review checklist"/);
   });
   await test('Planner waits for deadlines and keeps past squads read-only', async () => {
     const week = { gw: 18, moves: [{ out: 'Barry', in: 'João Pedro' }], net_xp: 59.2637 };

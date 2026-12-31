@@ -1,9 +1,9 @@
-import { test, expect } from './fixture.js';
+import { test, expect, gw } from './fixture.js';
 
 test('Vault opens even when the matchday index fails', async ({ page }) => {
   await page.route('**/matchday_index.json', route => route.abort());
   await page.goto('/#vault');
-  await expect(page.getByRole('heading', { name: /historical vault/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /past seasons/i })).toBeVisible();
 });
 
 test('back to the empty hash restores Lineup', async ({ page }) => {
@@ -49,7 +49,7 @@ test('unavailable reports can be dismissed and mismatched forecasts stay hidden'
   await page.getByRole('button', { name: 'Dismiss' }).click({ timeout: 3000 });
   await expect(page).toHaveURL(/#lineup$/);
   await page.locator('.xi-pick').first().click();
-  await expect(page.getByRole('dialog')).toContainText('Forecast unavailable for GW18');
+  await expect(page.getByRole('dialog')).toContainText('Forecast unavailable for GW' + gw);
   await expect(page.getByRole('button', { name: 'Compare in Planner' })).toHaveCount(0);
 });
 
@@ -64,7 +64,7 @@ test('stale stored manager cannot block the archive', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('alert')).toContainText('team #404');
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Vault' }).click();
+  await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.locator('.vault-team')).toBeVisible();
 });
 
@@ -77,10 +77,10 @@ test('changing weeks cancels a slow selection and ignores its late reply', async
   const pending = page.waitForRequest('**/live_matchday_gw17.json');
   await select.selectOption('17');
   await pending;
-  await select.selectOption('18');
+  await select.selectOption(String(gw));
   release();
-  await expect(page.locator('.briefing')).toContainText('GW18');
-  await expect(select).toHaveValue('18');
+  await expect(page.locator('.briefing')).toContainText('GW' + gw);
+  await expect(select).toHaveValue(String(gw));
 });
 
 test('a manager can see where to confirm moves from the opening briefing', async ({ page }) => {
@@ -96,17 +96,25 @@ test('a manager can see where to confirm moves from the opening briefing', async
   const heading = await page.locator('.briefing h1').boundingBox();
   expect(Math.abs(placeholder.x - heading.x)).toBeLessThan(2);
   expect(Math.abs(placeholder.y - heading.y)).toBeLessThan(16);
-  await expect(page.locator('.briefing')).toContainText('No projection for holding');
+  await expect(page.locator('.briefing')).toContainText('Hold points unavailable');
+  const captain = await page.locator('.armband select').first().locator(':checked').innerText();
+  await expect(page.locator('.briefing')).toContainText('Plan captain · ' + captain);
 });
 
 test('Planner explains both sides of a move without inventing a plan gain', async ({ page }) => {
+  await page.route('**/live_matchday_gw' + gw + '.json', async route => {
+    const week = await (await route.fetch()).json();
+    week.multi_horizon_roadmap = [{ gw, transfers_out: ['Barry'], transfers_in: ['João Pedro'], ft_available: 0, hits_taken: 1 }];
+    await route.fulfill({ json: week });
+  });
   await page.goto('/#planner');
-  await page.getByText('Move now or wait?').click();
+  await page.getByText('Now or wait?').click();
   const reasons = page.locator('.plan-reasons');
   await expect(reasons).toContainText('João Pedro');
   await expect(reasons).toContainText('Barry');
   await expect(reasons).toContainText('Waiting avoids the hit');
-  await expect(page.locator('.plan-summary')).toContainText('No projection for holding');
+  await expect(page.locator('.plan-summary')).toContainText('Hold points unavailable');
+  await expect(page.locator('.plan-summary')).toContainText('4-point hit');
   const pair = page.locator('.plan-moves button').first();
   await pair.press('Enter');
   await expect(page.locator('.swap-review h2')).toBeFocused();

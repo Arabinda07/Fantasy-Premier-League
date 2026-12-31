@@ -42,7 +42,7 @@ test('mobile menu returns focus on Escape and after settings close', async ({ pa
   await page.goto('/#lineup');
   const menu = page.getByRole('button', { name: 'Main menu' });
   await menu.press('Enter');
-  await expect(page.locator('#main-menu').getByRole('button', { name: 'Historical archive' })).toBeFocused();
+  await expect(page.locator('#main-menu').getByRole('button', { name: 'Past seasons' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
   await menu.press('Space');

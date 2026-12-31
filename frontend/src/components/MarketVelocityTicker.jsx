@@ -41,30 +41,30 @@ export default function MarketVelocityTicker({ allPlayers = [], liveData, week, 
 
   return <div className="wire prices">
     <header>
-      <p className="font-mono">{dated ? date : 'Update time unknown'}{stale && ' · Older snapshot'}</p>
+      <p className="font-mono">{dated ? date : 'Date unknown'}{stale && ' · Over 48 hours old'}</p>
       {!sameWeek ? <h1>Squad prices unavailable for GW{gameweek}</h1> : <>
         <h1><span className="font-mono">{money(plan?.moves.length ? margin : profile?.bank)}</span>
-          {plan?.moves.length ? ' after transfers' : ' in the bank'}</h1>
+          {plan?.moves.length ? ' after transfers' : ' in bank'}</h1>
         {plan?.moves.length ? <>
-          {after != null ? <p>A <b className="font-mono">£0.1m</b> rise for one target leaves you {after >= 0 && 'with '}
-            <b className="font-mono">{after < 0 ? money(-after) + ' short' : money(after)}</b>.</p>
-            : <p>Planner didn’t publish a remaining balance.</p>}
+          {after != null ? <p>If a target rises <b className="font-mono">£0.1m</b> ·{' '}
+            <b className="font-mono">{after < 0 ? money(-after) + ' short' : money(after) + ' left'}</b></p>
+            : <p>Remaining bank unavailable.</p>}
           <div className="price-moves">
             <span>Sell</span><span aria-hidden="true" /><span>Buy</span>
             {plan.moves.map(move => <div key={move.out}>
               {price(move.out, true)}<span aria-hidden="true">→</span>{price(move.in, false)}
             </div>)}
           </div>
-          <p>GW{gameweek} · Planner starts with <span className="font-mono">{money(profile?.bank)}</span>.</p>
-        </> : <p>{plan ? 'No transfers planned this week.' : passed ? 'Deadline passed.' :
+          <p>GW{gameweek} · Starting bank <span className="font-mono">{money(profile?.bank)}</span></p>
+        </> : <p>{plan ? 'No transfers planned.' : passed ? 'Deadline passed.' :
           week && synced && !ready ? 'Checking deadline…' : PLAN_COPY.unavailable}</p>}
       </>}
-      {estimated && <p>Check estimated selling prices (est.) on FPL.</p>}
+      {estimated && <p>Check estimated selling prices on FPL.</p>}
     </header>
     {sameWeek && <section>
       <h2>Your squad</h2>
-      {!owned.length ? <p role="status">No squad prices available.</p> : <>
-        <div className="price-row"><span>Player</span><span>Buy</span><span>Sell</span><span>Net moves</span></div>
+      {!owned.length ? <p role="status">Squad prices unavailable.</p> : <>
+        <div className="price-row"><span>Player</span><span>Buy</span><span>Sell</span><span>Transfers</span></div>
         {owned.map(({ player, code, price, sellingPrice, estimated }) =>
           <button key={code} className="price-row" type="button" onClick={() => onInspectPlayer(player)}>
             <b>{player.web_name}<small>{player.team}</small></b>
@@ -77,17 +77,17 @@ export default function MarketVelocityTicker({ allPlayers = [], liveData, week, 
     <section>
       <h2>Market activity</h2>
       {!prices.length ? <>
-        <p role="status">Transfer data is unavailable.</p>
+        <p role="status">Transfer data unavailable.</p>
         <button type="button" className="wire-link" onClick={onRetry}>Retry</button>
       </> : <>
-        <p>Net transfers show demand. A price change isn’t guaranteed.</p>
+        <p>Net transfers don’t guarantee price changes.</p>
         <div className="market-lists">
           {[1, -1].map(direction => {
             const rows = prices.filter(r => direction * net(r.player) > 0)
               .sort((a, b) => direction * (net(b.player) - net(a.player))).slice(0, 10);
             return <div key={direction}>
               <h3>{direction > 0 ? 'Most bought' : 'Most sold'}</h3>
-              {!rows.length && <p>No players in this group.</p>}
+              {!rows.length && <p>No players.</p>}
               {rows.map(({ player, code, price }) =>
                 <button key={code} type="button" onClick={() => onInspectPlayer(player)}>
                   <b>{player.web_name}<small>{player.team}</small></b>

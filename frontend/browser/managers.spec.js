@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixture.js';
+import { test, expect, gw } from './fixture.js';
 
 const data = name => JSON.parse(readFileSync(new URL('../public/data/' + name + '.json', import.meta.url)));
 const players = data('players_full');
-const week = data('live_matchday_gw18');
+const week = data('live_matchday_gw' + gw);
 const picks = [...week.actual_starters, ...week.actual_bench].map((p, i) => ({
   element: players.find(q => q.player_code === p.player_code).element_id, position: i + 1,
   is_captain: p.is_captain, is_vice_captain: p.is_vice_captain,
@@ -13,7 +13,7 @@ async function mockSync(page) {
   await page.route('**/api/sync?*', route => {
     const entry = Number(new URL(route.request().url()).searchParams.get('entry_id'));
     return route.fulfill({ json: entry === 404 ? { success: false, error: 'ENTRY_NOT_FOUND' } : {
-      success: true, gameweek: 18, manager_profile: {
+      success: true, gameweek: gw, manager_profile: {
         entry_id: entry, manager_name: 'Local manager ' + entry, team_name: 'VeryLongUnbrokenTeamName'.repeat(5),
         squad_picks: picks, bank: entry === 42 ? null : 1.2, free_transfers: 5,
       },
@@ -83,7 +83,7 @@ test('retry on missing live standings requests fresh manager data', async ({ pag
   await page.route('**/api/sync?*', route => {
     calls++;
     return route.fulfill({ json: {
-      success: true, gameweek: 18, manager_profile: {
+      success: true, gameweek: gw, manager_profile: {
         entry_id: 41, manager_name: 'Local manager', squad_picks: picks, league_id: 11,
       },
     } });
@@ -99,7 +99,7 @@ test('retry on missing live standings requests fresh manager data', async ({ pag
 
 test('closed connected weeks are read-only while demo allows replay', async ({ page }) => {
   await mockSync(page);
-  await page.route('**/api/deadlines', route => route.fulfill({ json: { 18: '2026-12-28T11:00:00Z' } }));
+  await page.route('**/api/deadlines', route => route.fulfill({ json: { [gw]: '2026-12-28T11:00:00Z' } }));
   await page.goto('/#lineup');
   await expect(page.getByText(/Demo replay/).first()).toBeVisible();
   await page.locator('.masthead .team-settings').click();
@@ -113,7 +113,7 @@ test('closed connected weeks are read-only while demo allows replay', async ({ p
 
 test('interrupted request can be retried and storage denial leaves the demo usable', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
-  await page.route('**/live_matchday_gw18.json', route => route.abort(), { times: 1 });
+  await page.route('**/live_matchday_gw' + gw + '.json', route => route.abort(), { times: 1 });
   await page.goto('/#lineup');
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByText(/Demo squad/).first()).toBeVisible();

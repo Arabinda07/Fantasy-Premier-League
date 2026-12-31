@@ -14,10 +14,10 @@ export default function OnboardingModal({ isOpen, onClose, onDismissStart, onSyn
   return <Dialog isOpen onClose={onClose} onDismissStart={onDismissStart} aria-labelledby="onboarding-title">
     <div className="modal-content team-settings">
       <div className="modal-header">
-        <h2 id="onboarding-title" className="modal-title">Connect your FPL squad</h2>
+        <h2 id="onboarding-title" className="modal-title">Connect your squad</h2>
         <button type="button" className="modal-close-btn" data-dismiss>Close</button>
       </div>
-      <p>This browser remembers your public ID. Access is read-only. Make squad changes on official FPL.</p>
+      <p>Read-only. This browser remembers your Team ID.</p>
       <TeamForm onExploreDemo={explore} onSyncSuccess={async (...ids) => {
         if (await onSyncSuccess(...ids)) onClose();
       }} />

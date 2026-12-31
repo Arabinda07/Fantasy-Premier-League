@@ -90,9 +90,9 @@ function ForecastRow({ player, simulation, rank, onInspectPlayer }) {
         <span className="font-mono">{price && Number.isFinite(points) ? format(points / price) : '—'} <span>pts/£m</span></span>
       </button>
       {simulation ? (
-        <p>Simulation <b>{format(simulation.dynamicXp, 1)} pts</b> · Goals per 90 <b>{format(simulation.bayesXg)}</b> · Assists per 90 <b>{format(simulation.bayesXa)}</b> · Recent form <b>{format(simulation.shrinkageWeight * 100, 0)}%</b></p>
+        <p>What-if <b>{format(simulation.dynamicXp, 1)} pts</b> · Goals per 90 <b>{format(simulation.bayesXg)}</b> · Assists per 90 <b>{format(simulation.bayesXa)}</b> · Recent form <b>{format(simulation.shrinkageWeight * 100, 0)}%</b></p>
       ) : (
-        <p>{reasons.map(key => <span key={key}>{factors[key]} <b>{format(player[key], 1)} pts</b></span>)}</p>
+        <p>{reasons.map((key, index) => <span key={key}>{factors[key]} <b>{format(player[key], 1)}<span className={index ? 'sr-only' : undefined}> pts</span></b></span>)}</p>
       )}
       {player.news && <p>{player.news}</p>}
     </li>
@@ -104,19 +104,19 @@ function Reliability({ accuracy }) {
     <div>
       <p>{accuracy.evaluated_gw && <>GW{accuracy.evaluated_gw} · </>}
         {Number.isFinite(accuracy.starters_mae)
-          ? <>Starter forecasts missed by <b>{format(accuracy.starters_mae)} pts</b> on average.</>
-          : 'Starter accuracy unavailable.'}</p>
+          ? <>Typical miss <b>{format(accuracy.starters_mae)} pts</b></>
+          : 'Last week’s accuracy unknown.'}</p>
       <details>
-        <summary>Forecast accuracy</summary>
-        <p>Ranking agreement <b>{format(accuracy.rank_correlation, 3)}</b> (1 is a perfect match). Error weighted towards bigger misses <b>{format(accuracy.overall_rmse)} pts</b>.</p>
-        <p>Clean sheet probability error <b>{format(accuracy.brier_score_cs, 3)}</b> (lower is better).</p>
+        <summary>How close last week was</summary>
+        <p>Ranking match <b>{format(accuracy.rank_correlation, 3)}</b> (1 = perfect) · Bigger misses count more <b>{format(accuracy.overall_rmse)} pts</b>.</p>
+        <p>Clean sheet miss <b>{format(accuracy.brier_score_cs, 3)}</b> (lower is better).</p>
         {accuracy.positional?.map(p => (
-          <p key={p.pos}><strong>{p.pos}</strong> · {p.count} starters · {p.status?.toLowerCase()}<br />
-            Average miss <b>{format(p.mae)}</b> · Weighted error <b>{format(p.rmse)}</b> · Projected <b>{format(p.meanPred)}</b> · Actual <b>{format(p.meanAct)}</b> · Difference <b>{format(p.bias)}</b></p>
+          <p key={p.pos}><strong>{p.pos}</strong> · {p.count} starters · {(p.status ?? '').toLowerCase().replaceAll('_', ' ')}<br />
+            Average miss <b>{format(p.mae)}</b> · Bigger misses <b>{format(p.rmse)}</b> · Expected <b>{format(p.meanPred)}</b> · Actual <b>{format(p.meanAct)}</b> · Difference <b>{format(p.bias)}</b></p>
         ))}
         {!!accuracy.outliers?.length && <h3>Biggest surprises</h3>}
         {accuracy.outliers?.map(p => (
-          <p key={p.player}><strong>{p.player}</strong> · {p.team} · Projected <b>{format(p.pred, 1)}</b> · Actual <b>{format(p.actual, 0)}</b> · Difference <b>{p.diff}</b><br />{p.reason}</p>
+          <p key={p.player}><strong>{p.player}</strong> · {p.team} · Expected <b>{format(p.pred, 1)}</b> · Actual <b>{format(p.actual, 0)}</b> · Difference <b>{p.diff}</b><br />{p.reason}</p>
         ))}
       </details>
     </div>
@@ -150,7 +150,7 @@ export default function ComponentStudio({ players = [], onInspectPlayer, accurac
   return (
     <div className="forecast wire">
       <header>
-        <h1>Projected points {gw && <b>GW{gw}</b>}</h1>
+        <h1>Expected points {gw && <b>GW{gw}</b>}</h1>
         <Reliability accuracy={accuracy ?? {}} />
       </header>
       <div className="forecast-tools">
@@ -160,17 +160,17 @@ export default function ComponentStudio({ players = [], onInspectPlayer, accurac
         <input type="search" aria-label="Filter players by name or club" placeholder="Player or club" value={query}
           onChange={e => { setQuery(e.target.value); setPage(1); }} />
         <details onToggle={e => { setSimulateOpen(e.currentTarget.open); setPage(1); }}>
-          <summary>Simulate changes</summary>
-          <p>Ranks now follow simulated points. Published points stay beside each player. Players without a single known venue and both playing-time chances stay below the simulation.</p>
-          <label>Position average <b>{prior} min</b>
+          <summary>Try changes</summary>
+          <p>What-if ranking. Official points stay beside each name. Players with no what-if go last.</p>
+          <label>Typical minutes <b>{prior} min</b>
             <input type="range" min="100" max="1200" step="50" value={prior} onChange={e => setPrior(Number(e.target.value))} />
           </label>
           <label>Home advantage <b>{format(home)}×</b>
             <input type="range" min="0.90" max="1.30" step="0.02" value={home} onChange={e => setHome(Number(e.target.value))} />
           </label>
-          <p>More minutes give the position average more weight against recent form. The home setting adjusts attacking and defensive returns for home fixtures.</p>
+          <p>More minutes lean on typical rates. Home boosts attack and defence.</p>
           <details>
-            <summary>Position averages per 90 minutes</summary>
+            <summary>Typical rates per 90</summary>
             {Object.values(POSITIONAL_BASELINES).map(p => (
               <p key={p.label}>{p.label} · Goals <b>{p.xG90}</b> · Assists <b>{p.xA90}</b> · Clean sheet <b>{Math.round(p.cleanSheet * 100)}%</b> · Bonus <b>{p.bonus90}</b> · Saves <b>{p.savePts90} pts</b></p>
             ))}

@@ -17,8 +17,8 @@ export const NAV_TABS = {
   rivals: { id: 'rivals', label: 'Mini-Leagues', shortLabel: 'Rivals', desc: 'Standings, rival tracking & differentials' },
   fixtures: { id: 'fixtures', label: 'Fixture Ticker', shortLabel: 'Fixtures', desc: '38-week difficulty schedule & match odds' },
   prices: { id: 'market', label: 'Prices', shortLabel: 'Prices', desc: 'Transfer budget, selling prices and market activity' },
-  forecaster: { id: 'studio', label: 'Points Forecaster', shortLabel: 'Forecaster', desc: 'Projection formula & accuracy scorecard' },
-  vault: { id: 'vault', label: 'Historical Vault', shortLabel: 'Vault', desc: '10-season archive, Dream Teams & all-time records' },
+  forecaster: { id: 'studio', label: 'Points Forecasts', shortLabel: 'Forecasts', desc: 'Expected points and how close last week was' },
+  vault: { id: 'vault', label: 'Past seasons', shortLabel: 'History', desc: 'Old seasons, Dream Teams and records' },
 };
 
 export const CHIP_ADVICE = {
@@ -109,7 +109,7 @@ export const METRIC_LABELS = {
   ptsUnits: 'pts',
   xG: 'Goal Threat (xG / 90 mins)',
   xA: 'Assist Threat (xA / 90 mins)',
-  cleanSheetChance: 'Clean Sheet Chance',
+  cleanSheetChance: 'Clean sheet chance',
   winChances: 'Win / Draw / Loss Chances',
   freeTransfers: 'Free Transfers',
   pointHits: 'Point Hits (-4 pts)',
@@ -349,10 +349,10 @@ export function formatFplPrice(val) {
 }
 
 export const PLAN_COPY = {
-  confirm: 'Confirm transfers, captain and bench on official FPL. This plan won’t change your team.',
-  replay: 'Demo replay · This gameweek is closed. You can still try changes here.',
-  unavailable: 'No transfer plan is available for this week.',
-  noComparison: 'No projection for holding this week.',
-  verify: 'Confirm selling prices and free transfers on official FPL.',
-  local: 'Reviews stay in this browser. Only official FPL can save your team.',
+  confirm: 'Confirm changes on official FPL',
+  replay: 'Demo replay · Deadline passed',
+  unavailable: 'Transfer plan unavailable',
+  noComparison: 'Hold points unavailable',
+  verify: 'Confirm transfers, selling prices and FT on official FPL.',
+  local: 'Review stays in this browser.',
 };

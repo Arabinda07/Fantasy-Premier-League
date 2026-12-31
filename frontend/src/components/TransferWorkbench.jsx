@@ -9,10 +9,10 @@ const price = value => value == null ? '—' : '£' + number(value) + 'm';
 const filters = { query: '', position: '', sort: 'points', maxPrice: '' };
 
 function Comparison({ comparison, onSelect, onInspectPlayer }) {
-  if (!comparison) return <p role="status">Couldn’t match this move to two players in the same position.</p>;
+  if (!comparison) return <p role="status">Couldn’t match players in this position.</p>;
   const { incoming, options, outgoing, points, cost } = comparison;
   const stats = [
-    ['Projected pts', p => number(p.expected_points)],
+    ['Expected pts', p => number(p.expected_points)],
     ['Price', (_, side) => price(side.owned ? side.sellingPrice : side.price)],
     ['Start chance', p => Number.isFinite(p.p_start) && p.p_start >= 0 && p.p_start <= 1 ? Math.round(p.p_start * 100) + '%' : '—'],
     ['xG / 90', p => number(p.expected_goals_per_90 ?? p.short_form_expected_goals_90 ?? p.xg90, 2)],
@@ -58,12 +58,11 @@ function Comparison({ comparison, onSelect, onInspectPlayer }) {
         </tr>)}
       </tbody>
     </table>
-    {!options.length && <p role="status">No matching squad player has a forecast in this position.</p>}
+    {!options.length && <p role="status">No squad forecasts for this position.</p>}
     {outgoing && <div className="swap-difference" role="status">
-      <span>Player difference <strong>{points > 0 && '+'}{number(points)} {METRIC_LABELS.ptsUnits}</strong></span>
+      <span>Player difference before hits <strong>{points > 0 && '+'}{number(points)} {METRIC_LABELS.ptsUnits}</strong></span>
       <span>{outgoing.estimated && cost != null ? (cost < 0 ? 'Estimated saving' : 'Estimated cost')
         : (cost < 0 ? 'Saving' : 'Cost')} <strong>{price(cost == null ? null : Math.abs(cost))}</strong></span>
-      <p>These two players only, before hits. The full plan also depends on who starts and who captains.</p>
     </div>}
   </>;
 }
@@ -113,7 +112,7 @@ export default function TransferWorkbench({ allPlayers = [], squadPlayers = [], 
         onSelect={outCode => setSale({ selection, outCode })} />
     </section>}
 
-    <h2>{ownedPlayer && filter.position === ownedPlayer.position ? 'Find a replacement for ' + ownedPlayer.web_name : 'Find a player'}</h2>
+    <h2>{ownedPlayer && filter.position === ownedPlayer.position ? 'Replace ' + ownedPlayer.web_name : 'Players'}</h2>
     <div className="finder-filters">
       <input ref={search} type="search" name="query" aria-label="Search players by name or club" placeholder="Name or club"
         value={filter.query} onChange={changeFilter} />
@@ -124,7 +123,7 @@ export default function TransferWorkbench({ allPlayers = [], squadPlayers = [], 
         {['GK', 'DEF', 'MID', 'FWD'].map(pos => <option key={pos}>{pos}</option>)}
       </select>
       <select name="sort" aria-label="Sort players" value={filter.sort} onChange={changeFilter}>
-        <option value="points">Most points</option>
+        <option value="points">Expected points</option>
         <option value="cheapest">Lowest price</option>
         <option value="dearest">Highest price</option>
       </select>
@@ -150,8 +149,8 @@ export default function TransferWorkbench({ allPlayers = [], squadPlayers = [], 
             </button>
           </li>)}
       </ul>
-      {results.length > limit && <button type="button" onClick={() => setLimit(limit + 12)}>Show more players</button>}
-    </> : <><p role="status">No players match these filters.</p>
+      {results.length > limit && <button type="button" onClick={() => setLimit(limit + 12)}>Show more</button>}
+    </> : <><p role="status">No matching players</p>
       <button type="button" onClick={() => { setFilter(filters); setLimit(12); search.current.focus(); }}>Clear filters</button></>}
   </div>;
 }
