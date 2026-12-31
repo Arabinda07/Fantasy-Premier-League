@@ -1,58 +1,94 @@
 {
   "evaluated_gw": 18,
-  "evaluated_at": "2026-12-30T13:20:13.223218+00:00",
+  "evaluated_at": "2026-12-31T13:38:27.575291+00:00",
   "season": "2026-27",
   "total_players": 691,
-  "active_players": 474,
-  "overall_mae": 1.39,
-  "overall_rmse": 2.11,
-  "starters_mae": 2.01,
-  "starters_rmse": 2.55,
-  "rank_correlation": 0.223,
+  "active_players": 477,
+  "overall_mae": 1.27,
+  "overall_rmse": 2.3,
+  "starters_mae": 1.83,
+  "starters_rmse": 2.76,
+  "rank_correlation": 0.492,
   "brier_score_cs": 0.198,
   "positional": [
     {
       "pos": "GK",
       "count": 27,
-      "mae": 3.23,
-      "rmse": 3.61,
+      "mae": 2.29,
+      "rmse": 2.97,
       "meanPred": 3.14,
-      "meanAct": 1.0,
-      "bias": 2.14,
+      "meanAct": 2.7,
+      "bias": 0.44,
       "status": "OVER_PROJECTED"
     },
     {
       "pos": "DEF",
-      "count": 152,
-      "mae": 2.21,
-      "rmse": 2.67,
-      "meanPred": 2.19,
-      "meanAct": 0.83,
-      "bias": 1.36,
+      "count": 154,
+      "mae": 2.1,
+      "rmse": 2.78,
+      "meanPred": 2.17,
+      "meanAct": 1.86,
+      "bias": 0.31,
       "status": "OVER_PROJECTED"
     },
     {
       "pos": "MID",
-      "count": 199,
-      "mae": 1.95,
-      "rmse": 2.46,
-      "meanPred": 2.14,
-      "meanAct": 0.57,
-      "bias": 1.57,
-      "status": "OVER_PROJECTED"
+      "count": 201,
+      "mae": 1.82,
+      "rmse": 3.01,
+      "meanPred": 2.13,
+      "meanAct": 2.4,
+      "bias": -0.27,
+      "status": "UNDER_PROJECTED"
     },
     {
       "pos": "FWD",
       "count": 47,
-      "mae": 2.02,
-      "rmse": 2.75,
+      "mae": 1.52,
+      "rmse": 2.43,
       "meanPred": 2.2,
-      "meanAct": 0.6,
-      "bias": 1.6,
+      "meanAct": 1.94,
+      "bias": 0.26,
       "status": "OVER_PROJECTED"
     }
   ],
   "outliers": [
+    {
+      "player": "Caicedo",
+      "team": "Chelsea",
+      "pos": "ASSET",
+      "pred": 2.5,
+      "actual": 15,
+      "diff": "+12.5",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Wirtz",
+      "team": "Liverpool",
+      "pos": "ASSET",
+      "pred": 3.52,
+      "actual": 16,
+      "diff": "+12.5",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Rogers",
+      "team": "Chelsea",
+      "pos": "ASSET",
+      "pred": 3.58,
+      "actual": 16,
+      "diff": "+12.4",
+      "reason": "High conversion or unexpected haul"
+    },
+    {
+      "player": "Barnes",
+      "team": "Newcastle",
+      "pos": "ASSET",
+      "pred": 3.95,
+      "actual": 15,
+      "diff": "+11.1",
+      "reason": "High conversion or unexpected haul"
+    },
     {
       "player": "Stach",
       "team": "Leeds",
@@ -63,48 +99,12 @@
       "reason": "High conversion or unexpected haul"
     },
     {
-      "player": "Elvedi",
-      "team": "Leeds",
+      "player": "Mings",
+      "team": "Aston Villa",
       "pos": "ASSET",
-      "pred": 3.96,
-      "actual": 14,
-      "diff": "+10.0",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Rulli",
-      "team": "Man City",
-      "pos": "ASSET",
-      "pred": 0.0,
-      "actual": 10,
-      "diff": "+10.0",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Longstaff",
-      "team": "Leeds",
-      "pos": "ASSET",
-      "pred": 2.53,
-      "actual": 11,
-      "diff": "+8.5",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Justin",
-      "team": "Leeds",
-      "pos": "ASSET",
-      "pred": 3.91,
-      "actual": 12,
-      "diff": "+8.1",
-      "reason": "High conversion or unexpected haul"
-    },
-    {
-      "player": "Jo\u00e3o Pedro",
-      "team": "Chelsea",
-      "pos": "ASSET",
-      "pred": 8.5,
-      "actual": 0,
-      "diff": "-8.5",
+      "pred": 2.77,
+      "actual": -4,
+      "diff": "-6.8",
       "reason": "Tactical substitution or match blank"
     }
   ]
