@@ -781,20 +781,17 @@ def run_accuracy_tracking_stage(
         )
 
 
-def run_player_cost_enrichment_stage(
-    season: str = '2026-27',
-) -> StageResult:
-    """Enrich players_full.json with seasonal Opta codes, element IDs, and now_costs."""
+def run_player_cost_enrichment_stage(season: str, gw: int, data_root: str) -> StageResult:
+    """Publish forecasts and market data together for the solved week."""
     stage_start = time.time()
     try:
-        from scripts.enrich_player_costs import enrich_player_costs
-        print("[Pipeline] Enriching frontend players_full.json with latest costs and element IDs...")
-        success = enrich_player_costs(season=season)
+        from scripts.export_frontend_players import export_frontend_players
+        success = export_frontend_players(season, gw, data_root)
         return StageResult(
             stage='player_cost_enrichment',
             success=success,
             duration_seconds=time.time() - stage_start,
-            message='Enriched players_full.json with latest market costs and Opta element IDs.' if success else 'Player cost enrichment incomplete.',
+            message='Published player forecasts, prices and IDs.' if success else 'Player cost enrichment incomplete.',
         )
     except Exception as e:
         return StageResult(
@@ -1006,7 +1003,7 @@ def run_live_pipeline(
     # Stage 7: Player Cost & ID Enrichment (sync + full modes)
     # ------------------------------------------------------------------
     if export_json and mode in ('sync', 'full') and not break_reduced and all(stage.success for stage in stages):
-        cost_result = run_player_cost_enrichment_stage(season=season)
+        cost_result = run_player_cost_enrichment_stage(season, resolved_gw, data_root)
         stages.append(cost_result)
 
     # ------------------------------------------------------------------
