@@ -1,129 +1,59 @@
-/* ==========================================================================
-   PRICE TRACKER & THERMOMETER (DESIGN.md TOKENS)
-   ========================================================================== */
-
-.market-panels-grid {
+.wire.prices {
+  container-type: inline-size;
+  max-width: 60rem;
+  margin: var(--space-8) auto;
+  font: 500 var(--text-lg)/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.prices p, .prices small, .prices div.price-row { color: var(--text-muted); margin: 0; }
+.prices h1 { font-size: clamp(var(--text-command), 3.5vw, 3rem); line-height: 1.2; letter-spacing: -.02em; margin: var(--space-4) 0; }
+.prices h2 { font-size: var(--text-command); margin: 0 0 var(--space-5); }
+.prices h3 { margin: 0 0 var(--space-4); }
+.prices section { margin-top: var(--space-10); }
+.prices p b, .prices button:hover small { color: var(--text-primary); }
+.prices small { display: block; font-size: var(--text-base); font-weight: 500; }
+.price-moves {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-6);
-  margin-bottom: 20px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+  max-width: 34rem;
+  margin: var(--space-8) 0;
 }
-
-@media (max-width: 900px) {
-  .market-panels-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.market-wire-panel {
-  background: var(--bg-surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.market-wire-table th,
-.market-wire-table td {
-  padding: 8px 12px;
-}
-
-.velocity-wire-track {
-  width: 60px;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-xs);
-  overflow: hidden;
-}
-
-.velocity-wire-fill {
-  height: 100%;
-  background: var(--text-secondary);
-  border-radius: var(--radius-xs);
-}
-
-.market-wire-delta {
-  font-weight: 700;
-  font-feature-settings: 'tnum' 1;
-  white-space: nowrap;
-}
-
-.market-wire-delta.rising {
-  color: var(--accent-emerald);
-}
-
-.market-wire-delta.falling {
-  color: var(--accent-crimson);
-}
-
-.market-chip-guide-collapsible {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  margin-top: 20px;
-}
-
-.chip-guide-grid {
+.price-moves div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.price-moves span, .prices div.price-row { font-size: var(--text-md); color: var(--text-muted); }
+.price-moves button { font-size: var(--text-2xl); font-weight: 700; line-height: 1.4; min-height: 44px; text-align: left; }
+.price-moves small { font-size: var(--text-lg); margin-top: var(--space-2); }
+.market-lists {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--space-5);
-  margin-top: 12px;
-  align-items: stretch;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: var(--space-9) var(--space-11);
+  margin-top: var(--space-8);
 }
-
-@media (max-width: 1100px) {
-  .chip-guide-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.prices .price-row, .market-lists button {
+  min-height: 44px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 7rem 7rem 9rem;
+  align-items: baseline;
+  text-align: right;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
 }
-
-@media (max-width: 900px) {
-  .chip-guide-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.prices button { overflow-wrap: anywhere; }
+.prices .price-row > :first-child, .market-lists b { text-align: left; }
+.market-lists button { grid-template-columns: minmax(0, 1fr) 5rem 6rem; }
+@media (max-width: 600px) {
+  .prices section { margin-top: var(--space-9); }
+  .prices h2 { font-size: var(--text-2xl); }
+  .prices .price-row { grid-template-columns: minmax(0, 1fr) 3.35rem 3.35rem 4.7rem; gap: var(--space-2); }
+  .prices .price-row, .prices div.price-row { font-size: var(--text-base); }
+  .prices .price-row b { font-size: var(--text-md); }
+  .prices small { font-size: var(--text-sm); }
+  .price-moves small { font-size: var(--text-md); }
+  .market-lists button { grid-template-columns: minmax(0, 1fr) auto 5.75rem; }
 }
-
-@media (max-width: 640px) {
-  .chip-guide-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.chip-guide-card {
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: var(--space-5);
-}
-
-.chip-guide-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.chip-guide-title {
-  font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.chip-guide-gain {
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--accent-emerald);
-  background: rgba(16, 185, 129, 0.12);
-  padding: var(--space-1) 5px;
-  border-radius: var(--radius-xs);
-}
-
-.chip-guide-target {
-  font-size: var(--text-base);
-  color: var(--accent-amber);
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.chip-guide-reason {
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-  line-height: 1.4;
+@container (width < 17rem) {
+  .prices .price-row, .market-lists button { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prices .price-row > :first-child, .market-lists b { grid-column: 1 / -1; }
+  .market-lists button { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

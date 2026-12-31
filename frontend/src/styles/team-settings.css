@@ -1,0 +1,16 @@
+.modal-content.team-settings {
+  display: grid;
+  gap: var(--space-5);
+  overflow-wrap: anywhere;
+}
+.team-settings .modal-header { margin: 0; padding-inline: 0; }
+.team-settings :is(button, input) { min-height: 44px; min-width: 44px; }
+.team-settings .wire-link { justify-self: start; }
+.team-settings p, .team-settings .input-help {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.team-settings [role=status]:empty { display: none; }
+.team-settings .sync-input { width: 100%; }

@@ -1,733 +1,261 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { ChoiceGroup, Choice } from './Controls';
+import { useRef, useState } from 'react';
+import { ChoiceGroup, Choice, Loading } from './Controls';
 import PlayerCard from './PlayerCard';
 import ErrorBoundary from './ErrorBoundary';
 import MatchdayHandoverModal from './MatchdayHandoverModal';
 import TransferBreakdownModal from './TransferBreakdownModal';
-import { formatFplPrice, AUTO_SUB_LABELS } from '../constants/copyTokens';
-import { loadJson } from '../utils/loadLatestMatchday.js';
-import { wildcardDirective } from '../utils/transferRationaleEngine.js';
+import { PLAN_COPY } from '../constants/copyTokens';
+import { swapStarterBench } from '../utils/clientOptimizer';
+import { benchSlot, currentLineup, lineupPoints, proposedLineup, setArmband, validPreview } from '../utils/lineup';
+import useDeadline from '../utils/useDeadline';
+import '../styles/lineup.css';
 
-// Helper to extract numeric expected points from player
-const getPlayerXp = (p) => {
-  if (!p) return 0;
-  const val = p.dynamicXp ?? p.expected_points ?? p.xp ?? p.xP ?? 0;
-  return Number(val) || 0;
-};
+const chips = { none: 'No chip', '3xc': 'Triple Captain', bboost: 'Bench Boost', wildcard: 'Wildcard', freehit: 'Free Hit' };
+const goals = { pure_xp: 'Max points', rank_protect: 'Protect lead', differential_chase: 'Climb rank' };
+const money = n => Number.isFinite(n) ? '£' + n.toFixed(1) + 'm' : '—';
+const points = n => Number.isFinite(n) ? n.toFixed(1) : '—';
 
-const summaryText = (summary) =>
-  typeof summary === 'string' ? summary : (summary?.headline || summary?.action || '');
+function Briefing({ week, gameweek, onReview, onPlan, synced, replay }) {
+  const count = week?.moves.length;
+  if (!week) return <header>
+    <h1>Check your XI</h1>
+    <p>{PLAN_COPY.unavailable}</p>
+    <button type="button" onClick={onPlan}>Open Planner →</button>
+  </header>;
+  return (
+    <header className="lineup-grid briefing">
+      <div>
+        <h1>{count ? count + (count === 1 ? ' transfer' : ' transfers') + ' proposed' : 'Keep your squad'}</h1>
+        <p>{synced ? 'Estimated' : 'Plan assumes'} <b className="font-mono">{week.before ?? '—'}</b> free {week.before === 1 ? 'transfer' : 'transfers'}
+          <strong className="font-mono">{week.hit == null ? ' · Hit unknown' : week.hit ? ' · ' + week.hit + '-point hit' : ' · No hit'}</strong>
+        </p>
+        {count > 0 && <ul className="move-list">
+          {week.moves.map((move, i) => <li key={i}>
+            <span>{move.out}</span><span aria-hidden="true">→</span><span className="sr-only"> replaced by </span><strong>{move.in}</strong>
+          </li>)}
+        </ul>}
+        <div className="lineup-actions">
+          <button type="button" className="wire-action is-primary" disabled={!onReview} onClick={onReview}>{count ? 'Review transfers' : 'Review plan'}</button>
+          <button type="button" onClick={onPlan}>Open Planner →</button>
+        </div>
+        <p>{replay ? PLAN_COPY.replay : PLAN_COPY.confirm}</p>
+      </div>
+      <div>
+        <table className="roll-table">
+          <caption className="sr-only">GW{gameweek} transfer plan compared with rolling</caption>
+          <thead><tr><th>GW{gameweek} impact</th><th>Plan</th>{count > 0 && <th>Roll</th>}</tr></thead>
+          <tbody>
+            <tr><th>Points after hits</th><td>{points(week.net_xp)}</td>{count > 0 && <td>{points(week.hold_xp)}</td>}</tr>
+            <tr><th>Hit</th><td>{week.hit ?? '—'}</td>{count > 0 && <td>0</td>}</tr>
+            <tr><th>Bank after</th><td>{money(week.bank)}</td>{count > 0 && <td>{money(week.bankBefore)}</td>}</tr>
+            {gameweek < 38 && <tr><th>Free transfers next GW</th><td>{week.next ?? '—'}</td>
+              {count > 0 && <td>{week.before == null ? '—' : Math.min(5, week.before + 1)}</td>}</tr>}
+          </tbody>
+        </table>
+        {count > 0 && <p>{week.gain == null ? PLAN_COPY.noComparison :
+          <strong className="font-mono">{week.gain > 0 ? '+' : ''}{points(week.gain)} pts vs rolling</strong>}</p>}
+      </div>
+    </header>
+  );
+}
 
-const ROLL_PHRASES = ['roll transfer', 'save free transfer', 'bank'];
-const STAND_PAT_PHRASES = ['no immediate transfers', 'stand pat', 'lineup locked'];
-const includesAny = (str, phrases) => phrases.some(ph => str.toLowerCase().includes(ph));
-const isStandPat = (str) => includesAny(str, STAND_PAT_PHRASES) || str.includes('LOCKED') || str.includes('INITIAL');
+export default function TacticalPitch({ liveData, lineup, setLineup, onInspectPlayer, onOpenFixture,
+  week, activeChip, onSelectChip, onNavigateTab, archive }) {
+  const { gameweek, manager_profile: manager, is_completed: completed, synced } = liveData;
+  const current = currentLineup(liveData);
+  const empty = liveData.participated === false || !current.starters.length;
+  const stale = synced && liveData.forecast_gameweek !== gameweek;
+  const [dialog, setDialog] = useState(null);
+  const [swapMode, setSwapping] = useState(false);
+  const swapButton = useRef(null);
+  const [selected, setSelected] = useState(null);
+  const [notice, setNotice] = useState('');
+  const planning = !empty && !completed && !archive && !stale;
+  const { deadline, ready, passed } = useDeadline(liveData, planning);
+  const replay = passed && !synced;
+  const canEdit = planning && (!synced || (ready && !passed));
+  const proposal = canEdit ? proposedLineup(liveData, week) : null;
+  const chipAvailable = key => !['wildcard', 'freehit'].includes(key) || validPreview(liveData.chip_simulations?.[key]);
+  const chip = canEdit && Object.hasOwn(chips, activeChip) && chipAvailable(activeChip) ? activeChip : 'none';
+  const rebuild = chip === 'wildcard' || chip === 'freehit';
+  const swapping = canEdit && !rebuild && swapMode;
+  const view = canEdit ? (lineup.view ?? (proposal ? 'proposed' : 'current')) : 'current';
+  const strategy = !rebuild && liveData.strategies?.[view];
+  const base = view === 'proposed' ? proposal : strategy || current;
+  const simulation = rebuild && liveData.chip_simulations?.[chip];
+  const draft = canEdit && lineup.draft;
+  const { starters, bench } = simulation || draft || base;
+  const captain = starters.find(p => p.is_captain);
+  const vice = starters.find(p => p.is_vice_captain);
+  const rows = ['GK', 'DEF', 'MID', 'FWD'].map(pos => starters.filter(p => p.position === pos));
+  const total = lineupPoints(starters, bench, chip);
+  const comparing = view === 'proposed' && !rebuild;
+  const label = simulation ? chips[chip] : strategy ? goals[view] : comparing ? 'Proposed XI' : 'Current XI';
+  const other = comparing ? current : proposal;
+  const otherCaptain = other?.starters.find(p => p.is_captain);
+  const simulated = draft || strategy || chip !== 'none';
 
-/**
- * Resolve [{in, out}] transfer pairs from the solver summary.
- * Order of preference: structured pairwise_transfers, structured transfers,
- * the "[IN] a, b | [OUT] c, d" string format, then the first roadmap step.
- */
-const parseTransferPairs = (summary, liveData) => {
-  if (!summary) return [];
-  if (typeof summary === 'object') {
-    const list = Array.isArray(summary.pairwise_transfers) && summary.pairwise_transfers.length > 0
-      ? summary.pairwise_transfers
-      : (Array.isArray(summary.transfers) ? summary.transfers : []);
-    if (list.length > 0) {
-      return list.map(t => ({
-        in: t.in || t.in_player || t.in_name || 'Target In',
-        out: t.out || t.out_player || t.out_name || 'Target Out'
-      }));
-    }
+  function stopSwaps() {
+    setSwapping(false);
+    setSelected(null);
+    setNotice('');
   }
-
-  const str = summaryText(summary);
-  const inMatch = str.match(/\[IN\]\s*([^|\]]+)/i);
-  const outMatch = str.match(/\[OUT\]\s*([^|[]+)/i);
-  if (inMatch && outMatch) {
-    const outList = outMatch[1].split(',').map(s => s.trim()).filter(Boolean);
-    return inMatch[1].split(',').map(s => s.trim()).filter(Boolean)
-      .map((name, idx) => ({ in: name, out: outList[idx] || 'Target Out' }));
+  function chooseView(next) {
+    stopSwaps();
+    setLineup({ view: next });
+    if (rebuild) onSelectChip('none');
   }
-
-  const roadmapItem = liveData?.multi_horizon_roadmap?.[0];
-  if (roadmapItem?.transfers_in?.length > 0) {
-    return roadmapItem.transfers_in.map((name, idx) => ({
-      in: name,
-      out: roadmapItem.transfers_out?.[idx] || 'Target Out'
-    }));
-  }
-  return [];
-};
-
-const parseNetGain = (summary) => {
-  if (typeof summary === 'object' && summary?.net_gain != null) return Number(summary.net_gain);
-  const match = summaryText(summary).match(/\+(\d+\.?\d*)\s*pts/i);
-  return match ? parseFloat(match[1]) : null;
-};
-
-const CHIP_OPTIONS = [
-  { id: 'none', label: 'No Chip', desc: 'Regular matchday XI' },
-  { id: 'wildcard', label: 'Wildcard', desc: 'Unlimited permanent transfers with no point hits' },
-  { id: 'freehit', label: 'Free Hit', desc: 'Unlimited transfers for this gameweek only' },
-  { id: 'bboost', label: 'Bench Boost', desc: 'All 15 players score' },
-  { id: '3xc', label: 'Triple Captain', desc: 'Captain scores 3x points' }
-];
-
-const STRATEGY_OPTIONS = [
-  { id: 'pure_xp', label: 'Max Points', desc: 'Pick the best possible starting XI for maximum points' },
-  { id: 'rank_protect', label: 'Protect Lead', desc: 'Back popular picks to defend your rank' },
-  { id: 'differential_chase', label: 'Climb Rank', desc: 'Back low-ownership picks to gain ground on rivals' }
-];
-
-export default function TacticalPitch({
-  liveData,
-  starters = [],
-  bench = [],
-  selectedPlayer,
-  selectedSwapPlayer,
-  setSelectedSwapPlayer,
-  onSelectPlayer,
-  onSwapPlayers,
-  onInspectPlayer,
-  onOpenMatchup,
-  onOpenFixture,
-  actionSummary,
-  activeChip = 'none',
-  onSelectChip = () => {},
-  strategy = 'pure_xp',
-  onSelectStrategy = () => {},
-  onNavigateTab,
-  onOpenSyncModal,
-  onToggleCaptain,
-  isSimulating = false,
-  onToggleSimulate = () => {},
-  onResetToSuggested = () => {},
-  isLineupLocked = false,
-  onConfirmLockLineup = () => {},
-  freeTransfers = 1,
-  swapNotice = null
-}) {
-  const effectiveChipSimulations = liveData?.chip_simulations;
-  const effectiveStrategies = liveData?.strategies || {};
-  const effectiveActionSummary = liveData?.action_summary || actionSummary;
-  const activeSelectedPlayer = selectedSwapPlayer || selectedPlayer;
-
-  const [isHandoverOpen, setIsHandoverOpen] = useState(false);
-  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
-
-  // Accessible keyboard Escape to dismiss active swap player
-  useEffect(() => {
-    if (!activeSelectedPlayer || !setSelectedSwapPlayer) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setSelectedSwapPlayer(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSelectedPlayer, setSelectedSwapPlayer]);
-
-  const handlePlayerSelect = (p) => {
-    if (activeChip !== 'none' || !isSimulating) {
-      if (onInspectPlayer) onInspectPlayer(p);
+  function selectPlayer(player) {
+    setNotice('');
+    if (!selected) return setSelected(player);
+    setSelected(null);
+    if (selected === player) return;
+    const [starter, sub] = starters.includes(selected) ? [selected, player] : [player, selected];
+    const result = swapStarterBench(starters, bench, starter, sub);
+    if (!result.success) {
+      setNotice(!starters.includes(starter) || !bench.includes(sub) ? 'Choose one starter and one substitute.' : result.error);
       return;
     }
-
-    if (onSwapPlayers && activeSelectedPlayer) {
-      if ((activeSelectedPlayer.player_code || activeSelectedPlayer.code) !== (p.player_code || p.code)) {
-        onSwapPlayers(activeSelectedPlayer, p);
-      } else if (setSelectedSwapPlayer) {
-        setSelectedSwapPlayer(null);
-      }
-    } else if (setSelectedSwapPlayer) {
-      setSelectedSwapPlayer(activeSelectedPlayer?.player_code === p.player_code ? null : p);
-    } else if (onSelectPlayer) {
-      onSelectPlayer(p);
-    }
-  };
-
-  const handleMatchupClick = (details) => {
-    if (onOpenFixture) onOpenFixture(details);
-    else if (onOpenMatchup) onOpenMatchup(details);
-  };
-
-  // Compute chip simulations from the current squad when the payload has none
-  const resolvedChipData = useMemo(() => {
-    const capt = starters.find(p => p.is_captain) || starters[0];
-    const captXp = getPlayerXp(capt);
-    const baseStartersSum = starters.reduce((acc, p) => acc + getPlayerXp(p), 0);
-    const benchXp = bench.reduce((acc, p) => acc + getPlayerXp(p), 0);
-    const tripleCaptainXp = baseStartersSum + (captXp * 2);
-    const benchBoostXp = baseStartersSum + captXp + benchXp;
-
-    return {
-      '3xc': {
-        starters,
-        bench,
-        starting_xp: Number(tripleCaptainXp.toFixed(1)),
-        label: `Triple Captain on ${capt?.web_name || 'your captain'}`
-      },
-      bboost: {
-        starters,
-        bench: bench.map(p => ({ ...p, is_boosted: true })),
-        starting_xp: Number(benchBoostXp.toFixed(1)),
-        label: `Bench Boost · +${benchXp.toFixed(1)} pts from the bench`
-      },
-      ...(effectiveChipSimulations || {})
-    };
-  }, [starters, bench, effectiveChipSimulations]);
-
-  const currentStrategyData = strategy !== 'pure_xp' ? effectiveStrategies[strategy] || null : null;
-
-  // Active display data priority: chip > non-default strategy > base squad
-  const currentChipData = activeChip !== 'none' ? resolvedChipData[activeChip] || null : null;
-  const isChipActive = currentChipData != null;
-  const isBenchBoost = activeChip === 'bboost';
-
-  const displayStarters = isChipActive
-    ? (currentChipData.starters || starters)
-    : (currentStrategyData ? currentStrategyData.starters : starters);
-
-  const displayBench = isChipActive
-    ? (currentChipData.bench || bench)
-    : (currentStrategyData ? currentStrategyData.bench : bench);
-
-  const benchXp = displayBench.reduce((acc, p) => acc + getPlayerXp(p), 0);
-
-  // Starting XI xP including the captain bonus (2x, or 3x with Triple Captain)
-  const startersXp = useMemo(() => {
-    if (!displayStarters || displayStarters.length === 0) return 0;
-    const base = displayStarters.reduce((acc, p) => acc + getPlayerXp(p), 0);
-    const capt = displayStarters.find(p => p.is_captain) || displayStarters[0];
-    const captainBonus = getPlayerXp(capt) * (activeChip === '3xc' ? 2 : 1);
-    return base + captainBonus;
-  }, [displayStarters, activeChip]);
-
-  const calculatedTotalXp = Number((startersXp + (isBenchBoost ? benchXp : 0)).toFixed(1));
-  const displayTotalXp = (isChipActive ? currentChipData.starting_xp : currentStrategyData?.starting_xp) ?? calculatedTotalXp;
-
-  // Bench Boost puts all 15 on the pitch
-  const allPitchPlayers = useMemo(() => {
-    if (!isBenchBoost) return displayStarters;
-    if (currentChipData?.starters?.length === 15) return currentChipData.starters;
-    return [...displayStarters, ...displayBench];
-  }, [isBenchBoost, currentChipData, displayStarters, displayBench]);
-
-  const rows = ['GK', 'DEF', 'MID', 'FWD'].map(pos => allPitchPlayers.filter(p => p.position === pos));
-  const [, defs, mids, fwds] = rows;
-
-  const formation = isBenchBoost
-    ? 'All 15 scoring'
-    : (currentChipData?.formation || currentStrategyData?.formation || `${defs.length}-${mids.length}-${fwds.length}`);
-
-  const transferPairs = useMemo(
-    () => parseTransferPairs(effectiveActionSummary, liveData),
-    [effectiveActionSummary, liveData]
-  );
-
-  // Transfer targets are outside the squad. Look them up without holding back the pitch.
-  const [allPlayers, setAllPlayers] = useState([]);
-  useEffect(() => {
-    if (transferPairs.length === 0) return;
-    let current = true;
-    loadJson('players_full').then(
-      players => { if (current) setAllPlayers(players); },
-      error => console.warn('Transfer details unavailable:', error),
-    );
-    return () => { current = false; };
-  }, [transferPairs]);
-
-  // Structured recommendation for the breakdown and handover modals
-  const resolvedTransferRecommendation = useMemo(() => {
-    if (!effectiveActionSummary) return null;
-    const str = summaryText(effectiveActionSummary);
-
-    if (transferPairs.length > 0) {
-      const topPair = transferPairs[0];
-      const allKnown = [
-        ...allPlayers,
-        ...displayStarters,
-        ...displayBench,
-        ...(liveData?.all_players || [])
-      ];
-      const findP = (name) => {
-        const target = (name || '').toLowerCase().trim();
-        if (!target) return null;
-        return allKnown.find(p =>
-          [p.web_name, p.name, p.player_name].some(n => n && n.toLowerCase() === target)
-        );
-      };
-
-      const foundIn = findP(topPair.in);
-      const foundOut = findP(topPair.out);
-      if (!foundIn || !foundOut) return null;
-
-      const fixtureOf = (player) => {
-        if (player.next_opponent || player.fixture) {
-          return { fixture: player.next_opponent || player.fixture, fdr: player.fdr || player.next_fdr || null };
-        }
-        if (player.fixture_opponent) {
-          return {
-            fixture: `${player.fixture_venue === 'A' ? '@' : 'vs'} ${player.fixture_opponent}`,
-            fdr: player.fixture_fdr || null
-          };
-        }
-        return { fixture: '', fdr: null };
-      };
-
-      const toSide = (found, costOf) => ({
-        name: found.web_name,
-        team: found.team || found.team_name || '',
-        position: found.position || '',
-        expected_points: getPlayerXp(found),
-        cost: Number(costOf(found) || 0),
-        ...fixtureOf(found)
-      });
-
-      const playerIn = toSide(foundIn, p => p.now_cost || p.cost);
-      const playerOut = toSide(foundOut, p => p.selling_price || p.now_cost || p.cost);
-
-      // Truth gate: the gain must agree with the two players actually displayed (same xP
-      // basis). The parsed summary value can be computed on a different xP basis and
-      // contradict the shown Exp Pts, so trust it only within a rounding tolerance;
-      // otherwise use the delta computed from the displayed players — including a
-      // negative one, which a downgrade is allowed to be.
-      let netGain = parseNetGain(effectiveActionSummary);
-      const shownDelta = Number((playerIn.expected_points - playerOut.expected_points).toFixed(2));
-      if (netGain == null || Math.abs(netGain - shownDelta) > 0.5) {
-        netGain = shownDelta;
-      }
-
-      return {
-        isRollFt: false,
-        playerIn,
-        playerOut,
-        netGain,
-        costDelta: Number((playerIn.cost - playerOut.cost).toFixed(1))
-      };
-    }
-
-    if (includesAny(str, ROLL_PHRASES) || isStandPat(str)) {
-      return { isRollFt: true, playerIn: null, playerOut: null, netGain: 0, costDelta: 0 };
-    }
-    return null;
-  }, [effectiveActionSummary, transferPairs, liveData, allPlayers, displayStarters, displayBench]);
-
-  // Plain-language directive for the recommended move
-  const directive = useMemo(() => {
-    const str = summaryText(effectiveActionSummary);
-    if (transferPairs.length > 0) {
-      const gain = resolvedTransferRecommendation?.netGain ?? parseNetGain(effectiveActionSummary);
-      let priceAlert = null;
-      const alertMatch = str.match(/(?:Price Risk|Price Alert):\s*([^()|]+)/i);
-      if (alertMatch && alertMatch[1].trim()) {
-        priceAlert = `Price alert: ${alertMatch[1].trim()}`;
-      } else if (!str && liveData?.falling_price_risks?.length > 0) {
-        priceAlert = `Price alert: ${liveData.falling_price_risks.join(', ')}`;
-      }
-      return {
-        pairs: transferPairs,
-        detail: [gain != null ? `${gain > 0 ? '+' : ''}${gain.toFixed(1)} pts projected gain` : null, priceAlert].filter(Boolean).join(' · ')
-      };
-    }
-    const wildcard = wildcardDirective(str);
-    if (wildcard) return wildcard;
-    if (includesAny(str, ROLL_PHRASES)) {
-      return { action: 'Save your free transfer', detail: 'Roll it to have more free transfers in coming gameweeks' };
-    }
-    if (isStandPat(str)) {
-      return { action: 'Stand pat', detail: 'No transfers needed this gameweek' };
-    }
-    const cleanMsg = str
-      .replace(/EXECUTE\s*\d*\s*FREE\s*TRANSFER\(S\):\s*/i, '')
-      .replace(/\[Squad holds[^\]]*\]/gi, '')
-      .replace(/\|\s*\[!\]\s*Nightly Price Risk:[^|]+/gi, '')
-      .replace(/Option Hurdle:[^)]+\)/gi, '')
-      .trim();
-    return { action: cleanMsg || 'Review transfers in the Planner', detail: '' };
-  }, [effectiveActionSummary, transferPairs, liveData, resolvedTransferRecommendation]);
-
-  // Gameweek status
-  const gameweek = liveData?.gameweek || 1;
-  const isNonParticipating = liveData?.participated === false || (starters.length === 0 && bench.length === 0);
-  const isCompletedGw = Boolean(liveData?.is_completed);
-  const canAct = !isCompletedGw && !isNonParticipating;
-
-  const manager = liveData?.manager_profile;
-  const isSynced = Boolean(
-    manager?.entry_id ||
-    (typeof window !== 'undefined' && localStorage.getItem('fpl_synced_entry_id'))
-  );
-  const bank = liveData?.bank ?? manager?.bank;
-  const playedChip = manager?.active_chip;
-
-  const completedScore = liveData?.event_points ?? displayStarters.reduce(
-    (acc, p) => acc + Number(p.actual_points || 0) * (p.is_captain ? 2 : 1), 0
-  );
-
-  const heroValue = isNonParticipating ? '0' : isCompletedGw ? completedScore : Number(displayTotalXp).toFixed(1);
-  const heroUnit = isCompletedGw || isNonParticipating ? 'PTS' : 'XP';
-  const heroSlug = isNonParticipating
-    ? `Gameweek ${gameweek} · No squad entered`
-    : isCompletedGw
-    ? `Gameweek ${gameweek} · Final score`
-    : `Gameweek ${gameweek} · Projected`;
-
-  const benchBanner = isBenchBoost
-    ? 'Bench Boost · all 15 score'
-    : isCompletedGw
-    ? 'Matchday bench'
-    : 'Bench';
+    setLineup({ view, draft: result });
+    setNotice(sub.web_name + ' replaces ' + starter.web_name +
+      (starter.is_captain ? ' as captain.' : starter.is_vice_captain ? ' as vice-captain.' : '.'));
+    swapButton.current.focus();
+  }
+  function playerCard(p, slot) {
+    const inOtherXI = other?.starters.some(q => q.player_code === p.player_code);
+    const inOtherBench = other?.bench.some(q => q.player_code === p.player_code);
+    const change = !other || strategy || rebuild ? '' :
+      !inOtherXI && !inOtherBench ? (comparing ? 'In' : 'Out') :
+      slot && inOtherXI ? (comparing ? 'Benched' : 'Will start') :
+      !slot && inOtherBench ? (comparing ? 'Promoted' : 'To bench') : '';
+    const original = current.starters.concat(current.bench).find(q => q.player_code === p.player_code);
+    const fixture = liveData.dixon_coles_fixtures?.find(f => f.home_team === p.team || f.away_team === p.team);
+    const player = stale ? { web_name: p.web_name, position: p.position, team: p.team, player_code: p.player_code,
+      is_captain: p.is_captain, is_vice_captain: p.is_vice_captain, actual_points: p.actual_points, forecastUnavailable: true }
+      : { ...original, ...p, fixture_details: fixture ?? p.fixture_details ?? original?.fixture_details };
+    return <PlayerCard key={p.player_code} player={player} slot={slot} change={change}
+      swapping={swapping} selected={selected === p} chip={completed ? manager?.active_chip : chip}
+      completed={completed} stale={stale} onFixture={onOpenFixture}
+      onSelect={() => swapping ? selectPlayer(p) : onInspectPlayer(player)} />;
+  }
+  if (empty) return <div className="lineup"><h1>No squad for GW{gameweek}</h1>
+    <p>{liveData.participated === false ? 'This manager did not enter this gameweek.' : 'Squad unavailable.'} Choose another gameweek above.</p></div>;
 
   return (
-    <div className="wire">
-      <h1 className="sr-only">Gameweek {gameweek} lineup</h1>
+    <div className="wire lineup" onKeyDown={e => {
+      if (e.key !== 'Escape' || dialog || !swapping || e.target.tagName === 'SELECT') return;
+      if (selected) setSelected(null);
+      else stopSwaps();
+      swapButton.current.focus();
+    }}>
+      <div className="lineup-top">
+        <span className="wire-slug">Gameweek {gameweek} · {completed ? 'Final score' : archive ? 'Archived projection' : replay ? 'Demo replay' : 'Matchday briefing'}</span>
+        {planning && (deadline ? <span className="font-mono">{passed ? 'Deadline passed' : 'Deadline'} · {deadline}</span>
+          : ready ? <a href="https://fantasy.premierleague.com/my-team" target="_blank" rel="noopener noreferrer">Check deadline on FPL ↗</a>
+          : <span>Checking deadline…</span>)}
+      </div>
+      {planning && synced && !ready ? <Loading split label="Loading squad…" /> : canEdit ? <Briefing week={week} gameweek={gameweek} synced={synced} replay={replay}
+        onReview={ready ? () => setDialog('plan') : undefined} onPlan={() => onNavigateTab('transfers')} />
+        : <header>
+          <h1>{completed ? (liveData.event_points ?? '—') + ' points' : passed ? 'Deadline passed' : stale ? 'Forecast unavailable' : 'Archived XI'}</h1>
+          <p>{completed && liveData.event_rank ? 'Gameweek rank #' + Number(liveData.event_rank).toLocaleString() + ' · ' : ''}
+            {stale && !completed && liveData.forecast_gameweek ? 'Player projections are from GW' + liveData.forecast_gameweek + '. ' : ''}
+            {completed ? 'Chip played · ' + (chips[manager?.active_chip] ?? 'None') : 'No transfer advice for this week.'}</p>
+        </header>}
+      {canEdit && week && !proposal && <p>No matching proposed XI is available.</p>}
 
-      {/* Unified Matchday Command Deck */}
-      <header className="wire-command-deck" role="region" aria-label="Gameweek Command Deck">
-        {/* Telemetry Lead: GW Forecast / Score & Formation */}
-        <div className="wire-telemetry-lead">
-          <span className="wire-slug">{heroSlug}</span>
-          <div className="wire-telemetry-stat">
-            <span className="wire-telemetry-num font-mono">
-              {heroValue}
-              <span className="wire-telemetry-unit">{heroUnit}</span>
-            </span>
-            <span className="wire-telemetry-sub font-mono">
-              {isNonParticipating ? 'No squad' : isCompletedGw ? `${formation} · completed` : formation}
-            </span>
-          </div>
+      <div className="lineup-tools">
+        <div className="lineup-actions">
+          {canEdit && proposal && <ChoiceGroup value={rebuild || strategy ? '' : view} onChange={chooseView} label="Lineup" className="xi-views">
+            <Choice value="current" label="Current XI" tabIndex={comparing ? -1 : 0} />
+            <Choice value="proposed" label="Proposed XI" />
+          </ChoiceGroup>}
+          {canEdit && liveData.strategies && <label>Goal
+            <select value={strategy && !rebuild ? view : ''} onChange={e => chooseView(e.target.value || 'current')}>
+              <option value="">As picked</option>
+              {Object.entries(goals).map(([key, name]) => validPreview(liveData.strategies[key]) &&
+                <option key={key} value={key}>{name}</option>)}
+            </select>
+          </label>}
+          {canEdit && <label>Chip
+            <select value={chip} onChange={e => { stopSwaps(); onSelectChip(e.target.value); }}>
+              {Object.entries(chips).map(([key, name]) => <option key={key} value={key}
+                disabled={!chipAvailable(key)}>{name}</option>)}
+            </select>
+          </label>}
         </div>
-
-        <div className="wire-command-divider" aria-hidden="true" />
-
-        {/* Squad Controls: Bank, FT, Chip, Goal / Rank */}
-        <div className="wire-controls-strip" role="group" aria-label="Squad Controls">
-          <div className="wire-controls-metrics">
-            {bank != null && (
-              <div className="wire-control-item">
-                <span className="wire-control-label">Bank</span>
-                <span className="wire-control-value font-mono">£{formatFplPrice(bank)}m</span>
-              </div>
-            )}
-            {canAct && (
-              <div className="wire-control-item">
-                <span className="wire-control-label">Free transfers</span>
-                <span className="wire-control-value font-mono">{freeTransfers}</span>
-              </div>
-            )}
-            <div className="wire-control-item">
-              <label htmlFor="wire-chip-select" className="wire-control-label">
-                {isCompletedGw ? 'Chip played' : 'Chip'}
-              </label>
-              <div className="wire-control-value">
-                {canAct ? (
-                  <div className="wire-select-wrapper">
-                    <select
-                      id="wire-chip-select"
-                      value={activeChip}
-                      onChange={(e) => onSelectChip(e.target.value)}
-                      className="wire-select"
-                      aria-label="Matchday chip"
-                      title={CHIP_OPTIONS.find(c => c.id === activeChip)?.desc}
-                    >
-                      {CHIP_OPTIONS.map(chip => (
-                        <option key={chip.id} value={chip.id}>{chip.label}</option>
-                      ))}
-                    </select>
-                    <span className="wire-select-caret" aria-hidden="true">▾</span>
-                  </div>
-                ) : (
-                  <span className="wire-control-text">
-                    {CHIP_OPTIONS.find(c => c.id === playedChip)?.label || (playedChip ? playedChip.toUpperCase() : 'None')}
-                  </span>
-                )}
-              </div>
-            </div>
-            {isCompletedGw && liveData?.event_rank && (
-              <div className="wire-control-item">
-                <span className="wire-control-label">Gameweek rank</span>
-                <span className="wire-control-value font-mono">#{Number(liveData.event_rank).toLocaleString()}</span>
-              </div>
-            )}
-          </div>
-          {canAct && (
-            <div className="wire-control-item wire-control-item-strategy">
-              <span className="wire-control-label">Goal</span>
-              <ChoiceGroup
-                value={strategy}
-                onChange={onSelectStrategy}
-                label="Tactical goal"
-                className="wire-segments wire-options"
-              >
-                {STRATEGY_OPTIONS.map(opt => (
-                  <Choice
-                    key={opt.id}
-                    value={opt.id}
-                    label={opt.label}
-                    title={opt.desc}
-                    className="wire-segment"
-                  />
-                ))}
-              </ChoiceGroup>
-            </div>
-          )}
-        </div>
-      </header>
-
-      {swapNotice && (
-        <div className="wire-notice font-mono" role="status">
-          <span className="wire-notice-lead" aria-hidden="true">!</span>
-          <span>{swapNotice}</span>
-        </div>
-      )}
-
-      {isSimulating && activeSelectedPlayer && (
-        <div className="wire-swap-banner font-mono" role="status">
-          <div className="wire-swap-banner-lead">
-            <span className="wire-swap-pulse" aria-hidden="true" />
-            <span>
-              Swapping <strong>{activeSelectedPlayer.web_name}</strong> ({activeSelectedPlayer.position || 'MID'})
-            </span>
-          </div>
-          <div className="wire-swap-banner-actions">
-            <span className="zinc">Tap target player to complete swap</span>
-            <button
-              type="button"
-              className="wire-swap-cancel-btn font-mono"
-              onClick={() => setSelectedSwapPlayer && setSelectedSwapPlayer(null)}
-              title="Cancel selection [Escape]"
-            >
-              Cancel [ESC]
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="wire-split">
-        {/* Primary tactical surface */}
-        <section className="wire-pitch-col" aria-labelledby="wire-xi-banner">
-          <h2 id="wire-xi-banner" className="wire-banner">
-            {isBenchBoost ? 'Full squad' : 'Starting XI'}
-            {isSimulating && canAct && <span className="zinc"> · tap two players to swap</span>}
-          </h2>
-
-          {isNonParticipating ? (
-            <div className="wire-empty">
-              <p className="wire-empty-title">No squad for Gameweek {gameweek}</p>
-              <p className="zinc">
-                {manager?.manager_name || 'This manager'} had no registered squad this gameweek, so the score is 0.
-              </p>
-            </div>
-          ) : (
-            <div className={`wire-pitch ${isBenchBoost ? 'is-full-squad' : ''} ${isSimulating ? 'is-simulating' : ''}`}>
-              {rows.map((row, idx) => (
-                <div key={idx} className={`wire-pitch-row pitch-row-count-${row.length}`}>
-                  {row.map(p => (
-                    <PlayerCard
-                      key={p.player_code || p.id || p.web_name}
-                      player={p}
-                      isCaptain={Boolean(p.is_captain)}
-                      isViceCaptain={Boolean(p.is_vice_captain)}
-                      isTripleCaptain={activeChip === '3xc' && Boolean(p.is_captain)}
-                      isSubTarget={activeSelectedPlayer?.player_code === p.player_code}
-                      onSelectSub={handlePlayerSelect}
-                      onInspect={onInspectPlayer}
-                      onOpenMatchup={handleMatchupClick}
-                      onToggleCaptain={canAct ? onToggleCaptain : undefined}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Situational context */}
-        <aside className="wire-context">
-          <section className="wire-decision-module" aria-labelledby="wire-move-banner">
-            <div className="wire-decision-header">
-              <div className="wire-decision-info">
-                <h2 id="wire-move-banner" className="wire-banner">
-                  {isCompletedGw ? 'Matchday summary' : isChipActive ? 'Chip preview' : currentStrategyData ? 'Goal override' : 'Recommended move'}
-                </h2>
-                {isNonParticipating ? (
-                  <p className="zinc">Did not take part in Gameweek {gameweek}.</p>
-                ) : isCompletedGw ? (
-                  <p className="wire-directive-action">{completedScore} points scored</p>
-                ) : isChipActive ? (
-                  <p className="wire-directive-action">{currentChipData.label || 'Chip active'}</p>
-                ) : currentStrategyData ? (
-                  <>
-                    <p className="wire-directive-action">{currentStrategyData.label}</p>
-                    {currentStrategyData.subtitle && <p className="zinc">{currentStrategyData.subtitle}</p>}
-                  </>
-                ) : (
-                  <div className="wire-directive-body">
-                    {directive.pairs ? (
-                      <ul className="wire-moves">
-                        {directive.pairs.map((pair, idx) => (
-                          <li key={idx}>
-                            <span className="wire-move-tag">In</span> {pair.in}
-                            <span className="zinc"> for </span>
-                            <span className="wire-move-tag">Out</span> {pair.out}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="wire-directive-action">{directive.action}</p>
-                    )}
-                    {directive.detail && <p className="wire-directive-detail font-mono">{directive.detail}</p>}
-                    <div className="wire-directive-links">
-                      {(directive.pairs || resolvedTransferRecommendation) && (
-                        <button
-                          type="button"
-                          className="wire-link"
-                          disabled={!resolvedTransferRecommendation}
-                          onClick={() => setIsBreakdownOpen(true)}
-                          title="See why this move is recommended"
-                        >
-                          See the reasoning <span className="wire-link-arrow">→</span>
-                        </button>
-                      )}
-                      {canAct && onNavigateTab && (
-                        <button
-                          type="button"
-                          className="wire-link"
-                          onClick={() => onNavigateTab('transfers')}
-                        >
-                          Open the Planner <span className="wire-link-arrow">→</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Action buttons stacked and aligned with top third */}
-              {!isCompletedGw && !isNonParticipating && (
-                <div className="wire-decision-actions">
-                  {canAct && (
-                    <button
-                      type="button"
-                      className="wire-action"
-                      aria-pressed={isSimulating}
-                      onClick={onToggleSimulate}
-                      title={isSimulating ? 'Stop testing swaps' : 'Test bench swaps before you commit'}
-                    >
-                      {isSimulating ? 'Done swapping' : 'Try swaps'}
-                    </button>
-                  )}
-                  {canAct && isSimulating && (
-                    <button type="button" className="wire-action" onClick={onResetToSuggested}>
-                      Reset to suggested
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="wire-action is-primary"
-                    onClick={() => {
-                      if (!isSynced && onOpenSyncModal) {
-                        onOpenSyncModal();
-                        return;
-                      }
-                      setIsHandoverOpen(true);
-                    }}
-                    disabled={isLineupLocked}
-                  >
-                    {isLineupLocked ? 'Lineup locked' : isSynced ? 'Lock lineup' : 'Connect FPL squad'}
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {!isNonParticipating && (
-            <section aria-labelledby="wire-bench-banner">
-              <h2 id="wire-bench-banner" className="wire-banner">{benchBanner}</h2>
-
-              {isBenchBoost && (
-                <dl className="wire-status wire-status-tight">
-                  <div className="wire-status-row">
-                    <dt>Starting XI</dt>
-                    <dd className="font-mono">{startersXp.toFixed(1)}</dd>
-                  </div>
-                  <div className="wire-status-row">
-                    <dt>Bench ({displayBench.length})</dt>
-                    <dd className="font-mono">+{benchXp.toFixed(1)}</dd>
-                  </div>
-                </dl>
-              )}
-
-              <ol className="wire-bench">
-                {displayBench.map((p, idx) => {
-                  const isSelected = activeSelectedPlayer?.player_code === p.player_code;
-                  const hasActualPoints = p.actual_points !== undefined;
-                  const pts = hasActualPoints ? Number(p.actual_points) : getPlayerXp(p).toFixed(1);
-                  const subOdds = !hasActualPoints && AUTO_SUB_LABELS[p.auto_sub_label];
-                  const slot = idx === 0 ? 'GK' : String(idx);
-                  return (
-                    <li key={p.player_code || p.id || p.web_name}>
-                      <button
-                        type="button"
-                        className="wire-bench-line"
-                        aria-pressed={isSelected || undefined}
-                        aria-label={`Bench ${slot}: ${p.web_name}, ${p.position}, £${formatFplPrice(p.cost ?? p.now_cost ?? p.selling_price ?? 0)}m, ${pts} ${hasActualPoints ? 'points' : 'expected points'}`}
-                        onClick={() => (isBenchBoost ? onInspectPlayer?.(p) : handlePlayerSelect(p))}
-                        onDoubleClick={() => onInspectPlayer?.(p)}
-                      >
-                        <span className="wire-bench-slot font-mono">{slot}</span>
-                        <span className="wire-bench-name">{p.web_name}</span>
-                        <span className="wire-bench-meta font-mono">
-                          {p.position}
-                          {subOdds && <span title={subOdds.tooltip}> · {subOdds.badge}</span>}
-                        </span>
-                        <span className="wire-bench-pts font-mono">{isBenchBoost ? `+${pts}` : pts}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <p className="wire-footnote">
-                {isCompletedGw
-                  ? 'Official bench scores for this gameweek.'
-                  : isSimulating
-                  ? 'Tap a starter, then a bench player, to swap them. Press Done swapping when finished.'
-                  : 'Tap any player for their scouting report. Press Try swaps to test bench changes.'}
-              </p>
-            </section>
-          )}
-        </aside>
+        {canEdit && <div className="lineup-actions">
+          {!rebuild && <button type="button" ref={swapButton} aria-pressed={swapping}
+            onClick={() => swapping ? stopSwaps() : setSwapping(true)}>{swapping ? 'Done swapping' : 'Try swaps'}</button>}
+          {(lineup.draft || strategy || chip !== 'none') && <button type="button" onClick={() => {
+            chooseView(view === 'proposed' ? 'proposed' : 'current');
+            if (!rebuild) onSelectChip('none');
+          }}>Reset</button>}
+          <button type="button" className="lineup-review" disabled={!ready} onClick={() => setDialog('check')}>Review checklist →</button>
+        </div>}
       </div>
 
-      <ErrorBoundary componentName="Matchday Handover">
-        <MatchdayHandoverModal
-          isOpen={isHandoverOpen}
-          onClose={() => setIsHandoverOpen(false)}
-          onConfirmLock={() => {
-            if (onConfirmLockLineup) onConfirmLockLineup();
-          }}
-          liveData={liveData}
-          starters={displayStarters}
-          bench={displayBench}
-          managerId={manager?.entry_id}
-          freeTransfers={freeTransfers}
-          isLocked={isLineupLocked}
-          recommendedTransfer={resolvedTransferRecommendation}
-        />
+      <div className="lineup-grid">
+        <section aria-labelledby="xi-title">
+          <div className="xi-heading">
+            <h2 id="xi-title">{completed ? 'Starting XI' : label} <small className="font-mono">{rows.slice(1).map(row => row.length).join('-')}</small></h2>
+            {!completed && !stale && <strong className="font-mono" aria-live="polite">{points(total)} <small>xP</small></strong>}
+          </div>
+          {!completed && !stale && <p>{simulated && 'Simulation · '}
+            {chip === 'bboost' ? 'All 15 score. ' : ''}{total == null ? 'Projection unavailable' : 'Captain included'}{comparing && week.hit ? ', before the ' + week.hit + '-point hit' : ''}.
+            {strategy && ' Goal applies to your current squad.'}
+            {rebuild && ' Separate chip squad. The transfer plan above does not apply.'}</p>}
+          {swapping && <div className="swap-help" role="status">
+            {selected ? <>{selected.web_name} selected · <button type="button" onClick={() => {
+              setSelected(null);
+              swapButton.current.focus();
+            }}>Cancel (Esc)</button></>
+              : (notice || 'Pick a starter and a substitute to swap.')}
+          </div>}
+          <div className="xi-formation">
+            {rows.map((row, i) => <div className="xi-row" key={i} role="group" aria-label={['Goalkeeper','Defenders','Midfielders','Forwards'][i]}>
+              {row.map(p => playerCard(p))}
+            </div>)}
+          </div>
+        </section>
+        <aside>
+          <section aria-labelledby="armbands-title">
+            <h2 id="armbands-title">Captaincy</h2>
+            <span className="sr-only" role="status">
+              Captain {captain?.web_name ?? 'unassigned'}, vice-captain {vice?.web_name ?? 'unassigned'}
+            </span>
+            {['is_captain','is_vice_captain'].map((role, i) => {
+              const player = i ? vice : captain;
+              return <label className="armband" key={role}>{i ? 'Vice-captain' : 'Captain'}
+                {canEdit && !rebuild ? <select value={player?.player_code ?? ''} onChange={e => {
+                  stopSwaps();
+                  setLineup({ view, draft: { starters: setArmband(starters, Number(e.target.value), role), bench } });
+                }}>
+                  {!player && <option value="">Choose player</option>}
+                  {starters.map(p => <option key={p.player_code} value={p.player_code}>{p.web_name}</option>)}
+                </select> : <strong>{player?.web_name ?? '—'}</strong>}
+              </label>;
+            })}
+            {otherCaptain && canEdit && !rebuild && !strategy && <p>{comparing ? 'Current' : 'Proposed'} captain · {otherCaptain.web_name}
+              {Number.isFinite(otherCaptain.expected_points) && <span className="font-mono"> ({points(otherCaptain.expected_points * (chip === '3xc' ? 3 : 2))} xP)</span>}</p>}
+          </section>
+          <section aria-labelledby="bench-title">
+            <h2 id="bench-title">{chip === 'bboost' ? 'Scoring bench' : 'Bench order'}</h2>
+            <ol className="xi-bench">
+              {bench.map(p => <li key={p.player_code}>{playerCard(p, benchSlot(bench, p))}</li>)}
+            </ol>
+            <p>{swapping ? 'Select a player to test a swap.' : 'Select a player for their scouting report.'}</p>
+          </section>
+        </aside>
+      </div>
+      <ErrorBoundary componentName="Matchday checklist">
+        {canEdit && dialog === 'check' && <MatchdayHandoverModal onClose={() => setDialog(null)}
+          liveData={liveData} starters={starters} bench={bench} deadline={deadline} replay={replay} label={label}
+          week={comparing ? week : null} rebuild={rebuild} chip={chips[chip]} />}
       </ErrorBoundary>
-
-      <ErrorBoundary componentName="Transfer Breakdown">
-        <TransferBreakdownModal
-          isOpen={isBreakdownOpen}
-          onClose={() => setIsBreakdownOpen(false)}
-          gameweek={gameweek}
-          recommendedTransfer={resolvedTransferRecommendation}
-          bank={bank}
-        />
+      <ErrorBoundary componentName="Transfer breakdown">
+        <TransferBreakdownModal isOpen={canEdit && dialog === 'plan'} onClose={() => setDialog(null)} week={week} replay={replay} synced={synced}
+          players={proposal && dialog === 'plan' ? [...current.starters, ...current.bench, ...proposal.starters, ...proposal.bench] : null} />
       </ErrorBoundary>
     </div>
   );

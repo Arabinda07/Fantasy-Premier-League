@@ -1,246 +1,80 @@
-import React, { useMemo, useState } from 'react';
+import { CaretRight } from '@phosphor-icons/react';
 import { Dialog } from './Controls';
-import {
-  X,
-  ArrowSquareOut,
-  ArrowsLeftRight,
-  CaretRight,
-  TrendUp,
-  ShieldCheck,
-  Calendar
-} from '@phosphor-icons/react';
-import { generateTransferRationale } from '../utils/transferRationaleEngine.js';
-import { resolvePlayerMetadata } from '../utils/playerMetadataHelper.js';
+import { PLAN_COPY } from '../constants/copyTokens';
+import { linkedPlayer } from '../utils/playerComparison';
+import '../styles/planner.css';
 
-const noPlayer = {};
+const money = value => Number.isFinite(value) ? '£' + value.toFixed(1) + 'm' : '—';
 
-export default function TransferBreakdownModal({
-  isOpen,
-  onClose,
-  gameweek = 6,
-  recommendedTransfer,
-  bank = 0.4
-}) {
-  const [rationaleExpanded, setRationaleExpanded] = useState(false);
+function MoveEvidence({ move, players }) {
+  const out = linkedPlayer(players, move.out);
+  const incoming = linkedPlayer(players, move.in);
+  if (!out || !incoming || out.position !== incoming.position ||
+      ![out.expected_points, incoming.expected_points].every(Number.isFinite)) return null;
+  return <p>{out.web_name} projects <b className="font-mono">{out.expected_points.toFixed(1)}</b> pts,
+    {' '}{incoming.web_name} <b className="font-mono">{incoming.expected_points.toFixed(1)}</b> pts before hits.
+    {incoming.news && <> {incoming.web_name} · {incoming.news}</>}</p>;
+}
 
-  const gw = gameweek || 6;
-  const isRoll = Boolean(recommendedTransfer?.isRollFt);
-
-  const playerOut = recommendedTransfer?.playerOut || noPlayer;
-  const playerIn = recommendedTransfer?.playerIn || noPlayer;
-  const netGain = recommendedTransfer?.netGain != null
-    ? Number(recommendedTransfer.netGain).toFixed(2)
-    : (Number(playerIn.expected_points || 0) - Number(playerOut.expected_points || 0)).toFixed(2);
-  const costDelta = recommendedTransfer?.costDelta != null
-    ? Number(recommendedTransfer.costDelta).toFixed(1)
-    : (Number(playerIn.cost || 0) - Number(playerOut.cost || 0)).toFixed(1);
-
-  // Sanitized player metadata avoiding duplicate self-fixtures
-  const outMeta = useMemo(() => resolvePlayerMetadata(playerOut), [playerOut]);
-  const inMeta = useMemo(() => resolvePlayerMetadata(playerIn), [playerIn]);
-
-  // Deterministic, context-aware rationale generation synchronized with player metadata
-  const rationales = useMemo(() => {
-    const syncPlayerIn = {
-      ...playerIn,
-      fixture: inMeta.fixtureInfo ? inMeta.fixtureInfo.display : playerIn.fixture,
-      fdr: inMeta.fixtureInfo ? inMeta.fixtureInfo.fdr : playerIn.fdr
-    };
-    const syncPlayerOut = {
-      ...playerOut,
-      fixture: outMeta.fixtureInfo ? outMeta.fixtureInfo.display : playerOut.fixture,
-      fdr: outMeta.fixtureInfo ? outMeta.fixtureInfo.fdr : playerOut.fdr
-    };
-
-    return generateTransferRationale({
-      playerIn: syncPlayerIn,
-      playerOut: syncPlayerOut,
-      netGain,
-      costDelta,
-      bank,
-      gameweek: gw,
-      isRoll
-    });
-  }, [playerIn, playerOut, inMeta, outMeta, netGain, costDelta, bank, gw, isRoll]);
-
-  const renderIcon = (iconType) => {
-    if (iconType === 'emerald') return <Calendar size={14} weight="bold" />;
-    if (iconType === 'cyan') return <TrendUp size={14} weight="bold" />;
-    return <ShieldCheck size={14} weight="bold" />;
-  };
-
-  const officialTransfersUrl = 'https://fantasy.premierleague.com/transfers';
-
+export function PlanSummary({ week, synced, onCompare, selection, replay, players }) {
+  const { moves, before, after, next, hit, bankBefore, bank, net_xp, gain, cost } = week;
+  const comparable = Number.isFinite(gain) && Number.isFinite(week.hold_xp) && Number.isFinite(net_xp);
+  const capped = before === 5 && week.gw < 38;
   return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      width="min(580px, calc(100vw - 24px))"
-      aria-labelledby="breakdown-modal-title"
-    >
-      <div
-        className="modal-content transfer-breakdown-modal-content"
-        tabIndex={-1}
-        style={{ outline: 'none' }}
-      >
-        {/* Header */}
+    <div className="plan-summary">
+      <div>
+        {moves.length ? <ul className="plan-moves">
+          {moves.map((move, index) => {
+            const pair = <><span>{move.out}</span><span><span aria-hidden="true">→</span><span className="sr-only"> replaced by </span></span><strong>{move.in}</strong></>;
+            return <li key={index}>{onCompare
+              ? <button type="button" onClick={event => onCompare(move, event.currentTarget)}
+                  aria-expanded={selection?.pair?.inName === move.in && selection?.pair?.outName === move.out}
+                  aria-controls={selection ? 'swap-review' : undefined}>
+                  <span className="sr-only">Compare </span>{pair}<CaretRight aria-hidden="true" />
+                </button>
+              : pair}</li>;
+          })}
+        </ul> : <strong className="plan-hold">{before === 5 ? 'Hold at the five-transfer limit' : 'Keep your squad'}</strong>}
+        {moves.length > 0 && <p>{!comparable ? PLAN_COPY.noComparison :
+          <>Full plan <b className="font-mono">{gain > 0 ? '+' : ''}{gain.toFixed(1)} pts</b> vs holding <span className="font-mono">({week.hold_xp.toFixed(1)} pts)</span></>}</p>}
+        {capped && <p>Waiting won’t earn a sixth transfer.</p>}
+        {moves.length ? <details className="plan-reasons">
+          <summary>{replay ? 'Plan and hold comparison' : 'Move now or wait?'}</summary>
+          {players && moves.map(move => <MoveEvidence key={move.out} move={move} players={players} />)}
+          <p>{!comparable ? 'A player difference alone can’t tell you how many points the team gains.'
+            : gain > 0 ? 'The plan projects more points this week.'
+            : gain < 0 ? 'Holding projects more points this week.' : 'Both options project the same points this week.'}</p>
+          {hit > 0 && <p>Waiting avoids the hit.{Number.isFinite(net_xp) && ' It’s already included in the plan’s projection.'}</p>}
+          {!replay && <p>Waiting gives you time to check team news before the deadline.</p>}
+        </details> : !capped && week.gw < 38 && next > before && before != null &&
+          <p>Waiting banks another free transfer for next week.</p>}
+      </div>
+      <div className="plan-impact">
+        <p><strong className="font-mono">{Number.isFinite(net_xp) ? net_xp.toFixed(1) : '—'} pts</strong>
+          <span>Projected{hit == null ? ' · Hit unknown' : hit ? <> after a <b className="font-mono">{hit}-point hit</b></> : ' · No hit'}</span></p>
+        <dl>
+          <div><dt>Bank</dt><dd>{bankBefore !== bank && money(bankBefore) + ' → '}{money(bank)}</dd></div>
+          {cost != null && cost !== 0 && <div><dt>{cost > 0 ? 'Spend' : 'Saving'}</dt><dd>{money(Math.abs(cost))}</dd></div>}
+          <div><dt>{synced ? 'Estimated' : 'Plan assumes'} <span className="font-mono">{before ?? '—'}</span> free {before === 1 ? 'transfer' : 'transfers'}</dt>
+            <dd>{after ?? '—'} left{next != null && week.gw < 38 && ' · ' + next + ' next GW'}</dd></div>
+        </dl>
+      </div>
+    </div>
+  );
+}
+
+export default function TransferBreakdownModal({ isOpen, onClose, week, replay, synced, players }) {
+  if (!isOpen || !week) return null;
+  return (
+    <Dialog isOpen onClose={onClose} variant="detail" aria-labelledby="breakdown-title">
+      <div className="modal-content">
         <div className="modal-header">
-          <div className="modal-title-group">
-            <ArrowsLeftRight size={22} weight="bold" className="modal-unboxed-icon" />
-            <div>
-              <h2 id="breakdown-modal-title" className="modal-title">
-                Transfer Recommendation
-              </h2>
-              <p className="modal-subtitle font-mono">
-                {isRoll
-                  ? `Gameweek ${gw} \u00b7 Bank Free Transfer`
-                  : `Gameweek ${gw} \u00b7 ${Number(netGain) > 0 ? '+' : ''}${netGain} Projected Points Gain`}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={onClose}
-            aria-label="Close modal"
-          >
-            <X size={16} weight="bold" />
-          </button>
+          <h2 className="modal-title" id="breakdown-title">GW{week.gw} transfer plan</h2>
+          <button type="button" className="modal-close-btn" data-dismiss>Close</button>
         </div>
-
-        <div className="breakdown-modal-body">
-          {isRoll ? (
-            /* Roll Free Transfer Spec Card */
-            <div className="breakdown-comparison-card roll font-mono">
-              <div className="roll-status-box">
-                <span className="player-col-badge in font-mono">RECOMMENDED STRATEGY</span>
-                <div className="roll-title">Save Free Transfer (Roll FT)</div>
-                <div className="roll-desc">
-                  No immediate transfers required this gameweek. Field your active starting XI.
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Unified Head-to-Head Transfer Card */
-            <div className="unified-transfer-card">
-              {/* 1. Outgoing Player (Left Box) */}
-              <div className="unified-player-box out">
-                <div className="unified-box-header font-mono">
-                  <span className="player-col-badge out">OUT</span>
-                  <span className="player-col-pos">{outMeta.position}</span>
-                </div>
-                <div className="unified-player-name">{outMeta.name}</div>
-                <div className="unified-player-xp font-mono">
-                  <span className="xp-val">{outMeta.expectedPoints}</span>
-                  <span className="xp-lbl">Exp Pts</span>
-                </div>
-                <div className="unified-player-meta font-mono">
-                  <span className="unified-player-meta-cost">{outMeta.team} &middot; &pound;{outMeta.costFormatted}m</span>
-                  {outMeta.fixtureInfo && (
-                    <span
-                      className={`fixture-pill fdr-${outMeta.fixtureInfo.fdr}`}
-                      title={`${outMeta.fixtureInfo.fullDisplay || outMeta.fixtureInfo.display} · FDR ${outMeta.fixtureInfo.fdr}`}
-                    >
-                      {outMeta.fixtureInfo.display}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* 2. Flow Bridge (Center) */}
-              <div className="unified-transfer-bridge font-mono">
-                <div className="delta-pill">
-                  <span>{Number(netGain) > 0 ? '+' : ''}{netGain} pts</span>
-                </div>
-                <CaretRight size={14} className="delta-arrow" />
-                <span className="delta-cost-note">
-                  {Number(costDelta) > 0
-                    ? `Costs \u00a3${costDelta}m`
-                    : Number(costDelta) < 0
-                    ? `Saves \u00a3${Math.abs(Number(costDelta)).toFixed(1)}m`
-                    : 'Budget Neutral'}
-                </span>
-              </div>
-
-              {/* 3. Incoming Player (Right Box) */}
-              <div className="unified-player-box in">
-                <div className="unified-box-header font-mono">
-                  <span className="player-col-badge in">IN</span>
-                  <span className="player-col-pos">{inMeta.position}</span>
-                </div>
-                <div className="unified-player-name">{inMeta.name}</div>
-                <div className="unified-player-xp font-mono">
-                  <span className="xp-val">{inMeta.expectedPoints}</span>
-                  <span className="xp-lbl">Exp Pts</span>
-                </div>
-                <div className="unified-player-meta font-mono">
-                  <span className="unified-player-meta-cost">{inMeta.team} &middot; &pound;{inMeta.costFormatted}m</span>
-                  {inMeta.fixtureInfo && (
-                    <span
-                      className={`fixture-pill fdr-${inMeta.fixtureInfo.fdr}`}
-                      title={`${inMeta.fixtureInfo.fullDisplay || inMeta.fixtureInfo.display} · FDR ${inMeta.fixtureInfo.fdr}`}
-                    >
-                      {inMeta.fixtureInfo.display}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Unified Rationale Spec Card — collapsible on mobile */}
-          <div className={`breakdown-rationale-card ${rationaleExpanded ? 'rationale-expanded' : ''}`}>
-            <button
-              type="button"
-              className="rationale-card-toggle"
-              onClick={() => setRationaleExpanded(!rationaleExpanded)}
-              aria-expanded={rationaleExpanded}
-              aria-controls="transfer-rationale-list"
-            >
-              <span className="rationale-card-title font-mono">
-                WHY THIS MOVE WORKS
-              </span>
-              <CaretRight
-                size={12}
-                weight="bold"
-                className={`rationale-caret ${rationaleExpanded ? 'expanded' : ''}`}
-              />
-            </button>
-            <div id="transfer-rationale-list" className="rationale-list">
-              {rationales.map((item) => (
-                <div key={item.id} className="rationale-item">
-                  <div className={`rationale-icon ${item.iconType}`}>
-                    {renderIcon(item.iconType)}
-                  </div>
-                  <div className="rationale-content">
-                    <strong>{item.title}:</strong>{' '}
-                    <span className="rationale-text">{item.text}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Docked Action Bar */}
-        <div className="modal-action-footer">
-          <button
-            type="button"
-            className="modal-btn-ghost font-mono"
-            onClick={onClose}
-          >
-            Close
-          </button>
-
-          <a
-            href={officialTransfersUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="modal-btn-primary font-mono"
-          >
-            <span>Make Transfer on Official FPL</span>
-            <ArrowSquareOut size={14} weight="bold" />
-          </a>
+        <div className="decision-body">
+          <PlanSummary week={week} synced={synced} replay={replay} players={players} />
+          {replay ? <p>{PLAN_COPY.replay}</p> : week.moves.length > 0 && <p>{PLAN_COPY.verify}</p>}
         </div>
       </div>
     </Dialog>

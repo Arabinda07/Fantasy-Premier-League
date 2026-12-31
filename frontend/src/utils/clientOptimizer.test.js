@@ -272,8 +272,11 @@ const mockRivals = [
 ];
 
 const analyzedRivals = analyzeRivals(mockRivals, reconciled, allPlayers);
+assert.equal(analyzedRivals[0].net_delta, undefined, 'a partial squad cannot produce a swing');
+mockRivals[0].squad_elements = samplePicks.map(p => p.element);
+const [r0] = analyzeRivals(mockRivals, reconciled, allPlayers);
+assert.equal(r0.net_delta, 0);
 assert.strictEqual(analyzedRivals.length, 1);
-const r0 = analyzedRivals[0];
 assert.strictEqual(r0.threat_level, 'HIGH');
 assert.ok(r0.shared_players.length > 0);
 console.log(`  ✔ Analyzed rival ${r0.manager_name}: Threat ${r0.threat_level}, Overlap ${r0.overlap_pct}%\n`);
@@ -298,12 +301,51 @@ const syncedDataMock = {
     league_id: 1305495,
   },
   rivals: mockRivals,
+  league_standings: { standings: { results: [{ entry: 9500404, rank: 8, total: 65 }] } },
 };
 
 const fullPayload = buildLiveMatchdayPayload(syncedDataMock, allPlayers, 'pure_xp');
+assert.deepEqual(fullPayload.league_standings, syncedDataMock.league_standings);
 assert.strictEqual(fullPayload.starters.length, 11);
 assert.strictEqual(fullPayload.bench.length, 4);
 assert.ok(fullPayload.action_summary.pairwise_transfers);
+
+// Force a single goalkeeper upgrade, with both armbands reassigned.
+const sync = structuredClone(syncedDataMock);
+sync.manager_profile.free_transfers = 1;
+const forecasts = allPlayers.map(p => ({
+  ...p, gw: sync.gameweek, expected_points: p === sampleHaaland ? 6 : 3,
+}));
+const incoming = forecasts.find(p => p.position === 'GK' && !reconciled.some(q => q.team === p.team));
+Object.assign(incoming, { expected_points: 10, now_cost: 5, p_start: 0.97 });
+const before = structuredClone(sync);
+const plan = buildLiveMatchdayPayload(sync, forecasts, 'pure_xp');
+assert.strictEqual(plan.forecast_gameweek, sync.gameweek);
+const mixed = buildLiveMatchdayPayload(sync, forecasts.map((p, i) => i ? { ...p, gw: 1 } : p));
+assert.strictEqual(mixed.forecast_gameweek, null);
+assert.deepStrictEqual(mixed.multi_horizon_roadmap, []);
+const missing = buildLiveMatchdayPayload(sync, forecasts.map(p => p.player_code === sampleRaya.player_code
+  ? { ...p, expected_points: null } : p));
+assert.strictEqual(missing.forecast_gameweek, null);
+assert.deepStrictEqual(missing.multi_horizon_roadmap, []);
+const [week] = plan.multi_horizon_roadmap;
+assert.deepStrictEqual(week.transfers_in, [incoming.web_name]);
+assert.strictEqual(week.net_xp, plan.recommended_starting_xp);
+assert.strictEqual(plan.actual_starters.find(p => p.is_captain).web_name, 'Watkins');
+const { recommended_starters: xi, recommended_bench: subs } = plan;
+assert.ok(![...xi, ...subs].some(p => week.transfers_out.includes(p.web_name)));
+const captain = xi.find(p => p.is_captain);
+assert.strictEqual(captain.player_code, incoming.player_code);
+assert.strictEqual(plan.action_summary.captain, captain.web_name);
+assert.strictEqual(xi.find(p => p.is_vice_captain).web_name, 'Haaland');
+const swap = swapStarterBench(xi, subs, captain, subs[0]);
+assert.ok(swap.success);
+assert.strictEqual(swap.starters.find(p => p.is_captain).player_code, subs[0].player_code);
+assert.ok(!swap.bench.some(p => p.is_captain || p.is_vice_captain));
+assert.ok(captain.is_captain);
+assert.deepStrictEqual(sync, before);
+assert.strictEqual(captain.p_start, incoming.p_start);
+assert.deepStrictEqual(buildLiveMatchdayPayload({ ...sync, is_completed: true }, forecasts).multi_horizon_roadmap, []);
 console.log('  ✔ Master matchday payload 100% compliant with React schema.\n');
 
 // ---------------------------------------------------------------------------

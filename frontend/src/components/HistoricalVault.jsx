@@ -1,925 +1,178 @@
 import '../styles/vault.css';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
+import { CaretLeft, CaretRight, X } from '@phosphor-icons/react';
 import { Dialog, ChoiceGroup, Choice } from './Controls';
-import {
-  Trophy,
-  Crown,
-  SoccerBall,
-  Calendar,
-  CaretLeft,
-  CaretRight,
-  CaretUp,
-  CaretDown,
-  Medal,
-  X
-} from '@phosphor-icons/react';
-import ErrorBoundary from './ErrorBoundary';
+import { NAV_TABS } from '../constants/copyTokens';
+import { playerSeasons, seasonStory } from '../utils/vault';
 
-export default function HistoricalVault({ vaultData }) {
-  const seasonsList = vaultData.seasons;
-  const [selectedSeason, setSelectedSeason] = useState(seasonsList[0]?.season || '2025-26');
-  const [activeTab, setActiveTab] = useState('pitch'); // 'pitch' | 'records' | 'comparison'
-  const [inspectedHistoricalPlayer, setInspectedHistoricalPlayer] = useState(null);
-  const [recordsFilter, setRecordsFilter] = useState('all'); // 'all' | 'points' | 'goals'
+const sortFields = {
+  season: 'Season', top_points: 'Top points', top_scorer_goals: 'Top scorer',
+  total_goals: 'Goals', total_assists: 'Assists', total_players: 'Players',
+};
 
-  // Sorting state for the 10-season comparative table
-  const [sortKey, setSortKey] = useState('season');
-  const [sortDir, setSortDir] = useState('desc');
+function price(player) {
+  return Number.isFinite(player.now_cost) ? `£${player.now_cost.toFixed(1)}m` : '—';
+}
 
-  // Timeline scrubber references for automatic smooth alignment
-  const trackRef = useRef(null);
-  const nodeRefs = useRef({});
+export default function HistoricalVault({ vaultData, onRetry }) {
+  const seasons = vaultData?.seasons ?? [];
+  const [season, setSeason] = useState(seasons[0]?.season);
+  const [view, setView] = useState('Dream Team');
+  const [record, setRecord] = useState('points');
+  const [sort, setSort] = useState('season');
+  const [descending, setDescending] = useState(true);
+  const [player, inspect] = useState(null);
+  const heading = useRef(null);
 
-  // Current season metadata
-  const currentSeasonMeta = useMemo(() => {
-    return seasonsList.find(s => s.season === selectedSeason) || seasonsList[0];
-  }, [seasonsList, selectedSeason]);
+  const retry = onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>;
+  if (!seasons.length) return <div className="vault view-fluid">
+    <h1>{NAV_TABS.vault.label}</h1>
+    <p role="status">Season archive unavailable.</p>{retry}
+  </div>;
+  const index = Math.max(0, seasons.findIndex(row => row.season === season));
+  const current = seasons[index];
+  const records = vaultData[`hall_of_fame_${record}`] ?? [];
 
-  // Current season dream team players
-  const currentDreamTeam = useMemo(() => {
-    const players = (vaultData.dream_teams && vaultData.dream_teams[selectedSeason]) || [];
-    const starters = players.filter(p => p.is_starter === 1);
-    const bench = players.filter(p => p.is_starter === 0);
-
-    // Identify highest scoring starter for captaincy badge
-    let maxPts = -1;
-    let captainCode = null;
-    starters.forEach(p => {
-      if (p.total_points > maxPts) {
-        maxPts = p.total_points;
-        captainCode = p.player_code;
-      }
-    });
-
-    return {
-      starters,
-      bench,
-      captainCode,
-      totalStarterPts: starters.reduce((acc, p) => acc + (p.total_points || 0), 0),
-      totalBenchPts: bench.reduce((acc, p) => acc + (p.total_points || 0), 0),
-      formation: `${starters.filter(p => p.position === 'DEF').length}-${starters.filter(p => p.position === 'MID').length}-${starters.filter(p => p.position === 'FWD').length}`
-    };
-  }, [selectedSeason, vaultData]);
-
-  // Group starters by pitch lines
-  const gks = currentDreamTeam.starters.filter(p => p.position === 'GK');
-  const defs = currentDreamTeam.starters.filter(p => p.position === 'DEF');
-  const mids = currentDreamTeam.starters.filter(p => p.position === 'MID');
-  const fwds = currentDreamTeam.starters.filter(p => p.position === 'FWD');
-
-  // Season Navigation Helpers
-  const currentSeasonIndex = seasonsList.findIndex(s => s.season === selectedSeason);
-  const handleNewerSeason = () => {
-    if (currentSeasonIndex > 0) {
-      setSelectedSeason(seasonsList[currentSeasonIndex - 1].season);
-    }
-  };
-  const handleOlderSeason = () => {
-    if (currentSeasonIndex < seasonsList.length - 1) {
-      setSelectedSeason(seasonsList[currentSeasonIndex + 1].season);
-    }
-  };
-
-  // Auto-scroll the active season node into view whenever selection changes
-  useEffect(() => {
-    const activeEl = nodeRefs.current[selectedSeason];
-    if (activeEl && trackRef.current) {
-      activeEl.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center'
-      });
-    }
-  }, [selectedSeason]);
-
-  // Sorted list for 10-season table
-  const sortedSeasons = useMemo(() => {
-    const list = [...seasonsList];
-    list.sort((a, b) => {
-      let valA = a[sortKey];
-      let valB = b[sortKey];
-
-      if (typeof valA === 'string') {
-        valA = valA.toLowerCase();
-        valB = valB.toLowerCase();
-      }
-
-      if (valA < valB) return sortDir === 'asc' ? -1 : 1;
-      if (valA > valB) return sortDir === 'asc' ? 1 : -1;
-      return 0;
-    });
-    return list;
-  }, [seasonsList, sortKey, sortDir]);
-
-  const handleHeaderSort = (key) => {
-    if (sortKey === key) {
-      setSortDir(prev => prev === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortKey(key);
-      setSortDir('desc');
-    }
-  };
-
-  const handlePlayerClick = (player) => {
-    setInspectedHistoricalPlayer(player);
-  };
+  function openSeason(value) {
+    setSeason(value);
+    setView('Dream Team');
+    heading.current.focus();
+  }
 
   return (
-    <div className="historical-vault-view view-fluid wire">
-      {/* 1. Header Banner & View Mode Switcher with Direction J Wire Segments */}
-      <div className="vault-hero-bar">
-        <div className="vault-hero-inner">
-          <div>
-            <h1 className="vault-hero-title">
-              Premier League Time Machine
-            </h1>
-            <p className="vault-hero-subtitle zinc">
-              Official season-by-season Dream Teams on the tactical pitch, all-time record hauls, and league trends.
-            </p>
-          </div>
-
-          {/* Wire Segments Navigation Rail */}
-          <ChoiceGroup
-            value={activeTab}
-            onChange={setActiveTab}
-            role="tablist"
-            label="Historical Vault Views"
-            className="wire-segments wire-options font-mono"
-          >
-            <Choice
-              value="pitch"
-              id="vault-tab-pitch"
-              panelId="vault-panel-pitch"
-              label="Dream Team Pitch"
-              icon={<Trophy size={13} weight={activeTab === 'pitch' ? 'fill' : 'bold'} />}
-              className="wire-segment font-mono"
-            />
-            <Choice
-              value="records"
-              id="vault-tab-records"
-              panelId="vault-panel-records"
-              label="All-Time Records"
-              icon={<Medal size={13} weight={activeTab === 'records' ? 'fill' : 'bold'} />}
-              className="wire-segment font-mono"
-            />
-            <Choice
-              value="comparison"
-              id="vault-tab-comparison"
-              panelId="vault-panel-comparison"
-              label="10-Season Overview"
-              icon={<Calendar size={13} weight={activeTab === 'comparison' ? 'fill' : 'bold'} />}
-              className="wire-segment font-mono"
-            />
+    <div className="vault view-fluid">
+      <div className="vault-bar">
+        <h1 tabIndex={-1} ref={heading}>{NAV_TABS.vault.label}</h1>
+        <ChoiceGroup className="vault-choices" label="Archive view" value={view} onChange={setView}>
+          {['Dream Team', 'Records', 'Seasons'].map(name => <Choice key={name} value={name} label={name} />)}
+        </ChoiceGroup>
+      </div>
+      {view === 'Dream Team' && <>
+        <div className="vault-selector">
+          <button type="button" aria-label="Older season" disabled={index === seasons.length - 1}
+            onClick={() => setSeason(seasons[index + 1].season)}><CaretLeft /></button>
+          <select value={current.season} aria-label="Season" onChange={event => setSeason(event.target.value)}>
+            {seasons.map(row => <option key={row.season}>{row.season}</option>)}
+          </select>
+          <button type="button" aria-label="Newer season" disabled={!index}
+            onClick={() => setSeason(seasons[index - 1].season)}><CaretRight /></button>
+        </div>
+        <div className="vault-story" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{current.season}</span>
+          <strong>{current.top_points ?? '—'} <small>pts</small></strong>
+          <p>{seasonStory(seasons, current)}</p>
+        </div>
+        <DreamTeam players={vaultData.dream_teams?.[current.season] ?? []} inspect={inspect} retry={retry} />
+      </>}
+      {view === 'Records' && <>
+        <div className="vault-bar">
+          <h2>Single-season records</h2>
+          <ChoiceGroup className="vault-choices" label="Rank players by" value={record} onChange={setRecord}>
+            <Choice value="points" label="Points" />
+            <Choice value="goals" label="Goals" />
           </ChoiceGroup>
         </div>
-      </div>
-
-      {/* 2 & 3. Season Timeline Scrubber & 48px Telemetry Deck (Pitch View) */}
-      {activeTab === 'pitch' && (
-          <>
-            {/* Borderless Season Timeline Scrubber */}
-            <div className="vault-timeline-scrubber font-mono" role="region" aria-label="Season Timeline">
-              <button
-                type="button"
-                className="timeline-nav-btn font-mono"
-                onClick={handleNewerSeason}
-                disabled={currentSeasonIndex <= 0}
-                title="Newer Season"
-                aria-label="Navigate to newer season"
-              >
-                <CaretLeft size={13} weight="bold" />
-                <span>NEWER</span>
-              </button>
-
-              <div className="timeline-track" ref={trackRef}>
-                {seasonsList.map(s => {
-                  const isSelected = s.season === selectedSeason;
-                  return (
-                    <button
-                      key={s.season}
-                      ref={el => { nodeRefs.current[s.season] = el; }}
-                      type="button"
-                      onClick={() => setSelectedSeason(s.season)}
-                      className={`timeline-node font-mono ${isSelected ? 'is-active' : ''}`}
-                      aria-pressed={isSelected}
-                      aria-label={`Select season ${s.season}`}
-                    >
-                      <span className="timeline-year">{s.season}</span>
-                      {isSelected && <span className="timeline-indicator" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                className="timeline-nav-btn font-mono"
-                onClick={handleOlderSeason}
-                disabled={currentSeasonIndex >= seasonsList.length - 1}
-                title="Older Season"
-                aria-label="Navigate to older season"
-              >
-                <span>OLDER</span>
-                <CaretRight size={13} weight="bold" />
-              </button>
-            </div>
-
-            {/* 48px Direction J Telemetry Deck */}
-            <div className="vault-telemetry-deck font-mono" role="region" aria-label="Season Telemetry">
-              <div className="telemetry-cell">
-                <span className="cell-label zinc">CAMPAIGN:</span>
-                <span className="cell-val cream">{selectedSeason}</span>
-                <span className="cell-sub zinc">(38 GWs · {currentSeasonMeta?.total_players?.toLocaleString() || '0'} players)</span>
-              </div>
-
-              <div className="telemetry-divider" aria-hidden="true" />
-
-              <div className="telemetry-cell">
-                <span className="cell-label zinc">FIREPOWER:</span>
-                <span className="cell-val cream">{currentSeasonMeta?.total_goals?.toLocaleString() || '0'} G</span>
-                <span className="cell-sub zinc">· {currentSeasonMeta?.total_assists?.toLocaleString() || '0'} A</span>
-              </div>
-
-              <div className="telemetry-divider" aria-hidden="true" />
-
-              <div className="telemetry-cell">
-                <span className="cell-label zinc">GOLDEN BOOT:</span>
-                <span className="cell-val cream">{currentSeasonMeta?.top_scorer_name || '-'}</span>
-                <span className="cell-sub zinc">({currentSeasonMeta?.top_scorer_goals} G)</span>
-              </div>
-
-              <div className="telemetry-divider" aria-hidden="true" />
-
-              <div className="telemetry-cell">
-                <span className="cell-label zinc">SEASON MVP:</span>
-                <span className="cell-val cream">{currentSeasonMeta?.top_points_name || '-'}</span>
-                <span className="cell-sub zinc">({currentSeasonMeta?.top_points || 0} pts)</span>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* 4. Tab View 1: Tactical Pitch (Dream Team) */}
-        {activeTab === 'pitch' && (
-          <div
-            role="tabpanel"
-            id="vault-panel-pitch"
-            aria-labelledby="vault-tab-pitch"
-            tabIndex={0}
-            className="vault-pitch-workspace"
-          >
-            {/* Tactical Pitch Column */}
-            <div className="vault-pitch-col">
-              {/* Pitch Telemetry Strip */}
-              <div className="vault-pitch-header font-mono">
-                <span className="zinc">OFFICIAL DREAM TEAM:</span>
-                <span className="cream font-bold">{selectedSeason}</span>
-                <span className="zinc">·</span>
-                <span className="cream">{currentDreamTeam.formation} FORMATION</span>
-                <span className="zinc">·</span>
-                <span className="cream font-bold">{currentDreamTeam.totalStarterPts.toLocaleString()} STARTER PTS</span>
-              </div>
-
-              {/* Direction J Wire Pitch */}
-              <div className="wire-pitch vault-wire-pitch">
-                {/* Row 1: Goalkeepers */}
-                <div className={`wire-pitch-row pitch-row-count-${gks.length}`}>
-                  {gks.map(p => (
-                    <HistoricalPlayerCard
-                      key={`${selectedSeason}-${p.player_code}`}
-                      player={p}
-                      isCaptain={p.player_code === currentDreamTeam.captainCode}
-                      onInspect={handlePlayerClick}
-                    />
-                  ))}
-                </div>
-
-                {/* Row 2: Defenders */}
-                <div className={`wire-pitch-row pitch-row-count-${defs.length}`}>
-                  {defs.map(p => (
-                    <HistoricalPlayerCard
-                      key={`${selectedSeason}-${p.player_code}`}
-                      player={p}
-                      isCaptain={p.player_code === currentDreamTeam.captainCode}
-                      onInspect={handlePlayerClick}
-                    />
-                  ))}
-                </div>
-
-                {/* Row 3: Midfielders */}
-                <div className={`wire-pitch-row pitch-row-count-${mids.length}`}>
-                  {mids.map(p => (
-                    <HistoricalPlayerCard
-                      key={`${selectedSeason}-${p.player_code}`}
-                      player={p}
-                      isCaptain={p.player_code === currentDreamTeam.captainCode}
-                      onInspect={handlePlayerClick}
-                    />
-                  ))}
-                </div>
-
-                {/* Row 4: Forwards */}
-                <div className={`wire-pitch-row pitch-row-count-${fwds.length}`}>
-                  {fwds.map(p => (
-                    <HistoricalPlayerCard
-                      key={`${selectedSeason}-${p.player_code}`}
-                      player={p}
-                      isCaptain={p.player_code === currentDreamTeam.captainCode}
-                      onInspect={handlePlayerClick}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Sidebar: Dream Team Bench & Squad Breakdown */}
-            <div className="vault-bench-totals-container">
-              {/* Bench Container */}
-              <div className="vault-sidebar-card">
-                <div className="vault-sidebar-header font-mono">
-                  <span className="zinc">DREAM TEAM BENCH</span>
-                  <span className="cream font-bold">+{currentDreamTeam.totalBenchPts} pts</span>
-                </div>
-
-                <div className="vault-bench-list">
-                  {currentDreamTeam.bench.map((sub) => (
-                    <button
-                      key={`${selectedSeason}-sub-${sub.player_code}`}
-                      type="button"
-                      onClick={() => handlePlayerClick(sub)}
-                      className="vault-bench-row font-mono"
-                      aria-label={`${sub.web_name}, ${sub.position}, ${sub.total_points} pts`}
-                    >
-                      <div className="bench-row-left">
-                        <span className="bench-pos zinc">[{sub.position}]</span>
-                        <span className="bench-name cream font-bold">{sub.web_name}</span>
-                        <span className="bench-meta zinc">{sub.team_name} · £{Number(sub.now_cost).toFixed(1)}m</span>
-                      </div>
-                      <div className="bench-row-right">
-                        <span className="bench-pts cream font-bold">{sub.total_points}</span>
-                        <span className="bench-unit zinc">pts</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Season Dream Team Summary Card */}
-              <div className="vault-sidebar-card font-mono">
-                <div className="vault-sidebar-header">
-                  <span className="zinc">CAMPAIGN TOTALS</span>
-                </div>
-                <div className="vault-totals-rows">
-                  <div className="vault-totals-row">
-                    <span className="zinc">Starters Points</span>
-                    <span className="cream font-bold">{currentDreamTeam.totalStarterPts} pts</span>
-                  </div>
-                  <div className="vault-totals-row">
-                    <span className="zinc">Full 15-Man Total</span>
-                    <span className="cream font-bold">{currentDreamTeam.totalStarterPts + currentDreamTeam.totalBenchPts} pts</span>
-                  </div>
-                  <div className="vault-totals-row">
-                    <span className="zinc">Armband Pick [C]</span>
-                    <span className="cream font-bold">{currentSeasonMeta?.top_points_name} ({currentSeasonMeta?.top_points} pts)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        {!records.length && <><p role="status">Records unavailable.</p>{retry}</>}
+        {records.map((row, i) => (
+          <button type="button" className="vault-record" key={i} onClick={() => inspect(row)}>
+            <span>{i + 1}</span>
+            <span><b>{row.web_name}</b><small>{row.team_name} · {row.position}</small></span>
+            <span>{row.season}</span>
+            <strong>{record === 'points' ? row.total_points ?? '—' : row.goals_scored ?? '—'} {record === 'points' ? 'pts' : 'goals'}</strong>
+          </button>
+        ))}
+      </>}
+      {view === 'Seasons' && <>
+        <div className="vault-bar">
+          <h2>Compare seasons</h2>
+          <div className="vault-selector">
+            <select aria-label="Sort seasons by" value={sort} onChange={event => setSort(event.target.value)}>
+              {Object.entries(sortFields).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+            <button type="button" onClick={() => setDescending(!descending)}
+              aria-label={descending ? 'Sort ascending' : 'Sort descending'}>{descending ? '↓' : '↑'}</button>
           </div>
-        )}
+        </div>
+        {[...seasons].sort((a, b) => {
+          if (a[sort] == null || b[sort] == null) return Number(a[sort] == null) - Number(b[sort] == null);
+          const order = sort === 'season' ? a.season.localeCompare(b.season) : a[sort] - b[sort];
+          return descending ? -order : order;
+        }).map(row => (
+          <button type="button" className="vault-season" key={row.season} onClick={() => openSeason(row.season)}>
+            <strong>{row.season} →</strong>
+            <span>{row.top_points_name} <b>{row.top_points ?? '—'} pts</b></span>
+            <span>{row.top_scorer_name} <b>{row.top_scorer_goals ?? '—'} goals</b></span>
+            <small>{row.total_goals ?? '—'} goals · {row.total_assists ?? '—'} assists · {row.total_players ?? '—'} players</small>
+          </button>
+        ))}
+      </>}
+      {player && <PlayerHistory player={player} rows={playerSeasons(vaultData, player)} onClose={() => inspect(null)} />}
+    </div>
+  );
+}
 
-        {/* 5. Tab View 2: All-Time Records (Hall of Fame) with Wire Segments */}
-        {activeTab === 'records' && (
+function DreamTeam({ players, inspect, retry }) {
+  const starters = players.filter(row => row.is_starter === 1);
+  const bench = players.filter(row => row.is_starter === 0);
+  const positions = ['GK', 'DEF', 'MID', 'FWD'];
+  const lines = positions.map(pos => starters.filter(row => row.position === pos));
+  function total(rows) {
+    return rows.length && rows.every(row => Number.isFinite(row.total_points))
+      ? rows.reduce((sum, row) => sum + row.total_points, 0).toLocaleString() : '—';
+  }
+
+  if (!players.length) return <><p role="status">Dream Team unavailable for this season.</p>{retry}</>;
+  return (
+    <section className="vault-team">
+      <div className="vault-bar">
+        <h2>Dream Team</h2>
+        <p>{starters.length === 11 && lines.slice(1).map(line => line.length).join('-') + ' · '}{total(starters)} starter pts</p>
+      </div>
+      {[...lines, bench].map((line, i) => (
+        <div className="vault-line" key={i}>
+          <h3>{positions[i] ?? 'Bench'}</h3>
           <div>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '16px',
-              flexWrap: 'wrap',
-              gap: '12px'
-            }}>
-              <div>
-                <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                  Premier League Hall of Fame
-                </h2>
-                <p className="zinc" style={{ fontSize: '12px', margin: '3px 0 0 0' }}>
-                  The 15 greatest individual seasons in modern Premier League fantasy history.
-                </p>
-              </div>
-
-              {/* Wire Segments Filter */}
-              <ChoiceGroup
-                value={recordsFilter}
-                onChange={setRecordsFilter}
-                label="Records Filter"
-                className="wire-segments wire-options font-mono"
-              >
-                <Choice
-                  value="all"
-                  label="All Records"
-                  className="wire-segment font-mono"
-                />
-                <Choice
-                  value="points"
-                  label="Points"
-                  icon={<Crown size={13} weight="bold" />}
-                  className="wire-segment font-mono"
-                />
-                <Choice
-                  value="goals"
-                  label="Goals"
-                  icon={<SoccerBall size={13} weight="bold" />}
-                  className="wire-segment font-mono"
-                />
-              </ChoiceGroup>
-            </div>
-
-            <div
-              role="tabpanel"
-              id="vault-panel-records"
-              aria-labelledby="vault-tab-records"
-              tabIndex={0}
-              className="vault-records-grid"
-            >
-              {/* Hall of Fame: Points */}
-              {(recordsFilter === 'all' || recordsFilter === 'points') && (
-                <div className="vault-sidebar-card">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                    <Crown size={16} weight="bold" style={{ color: 'var(--accent-amber)' }} />
-                    <div>
-                      <h3 style={{ fontSize: '13px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                        All-Time Highest Scoring Seasons
-                      </h3>
-                      <p className="zinc" style={{ fontSize: '11px', margin: '2px 0 0 0' }}>
-                        Top individual player campaigns across 10 seasons
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="vault-records-scrollable" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {(vaultData.hall_of_fame_points || []).map((record, index) => (
-                      <div
-                        key={`hof-pts-${index}`}
-                        onClick={() => handlePlayerClick(record)}
-                        className={`vault-record-row font-mono ${index === 0 ? 'is-leader' : ''}`}
-                        title={`Click to inspect ${record.web_name}'s full ${record.season} season haul`}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handlePlayerClick(record);
-                          }
-                        }}
-                      >
-                        <div className="record-left">
-                          <span className="record-rank zinc">#{index + 1}</span>
-                          <span className="record-pos zinc">[{record.position}]</span>
-                          <span className="record-name cream font-bold">{record.web_name}</span>
-                          <span className="record-meta zinc">{record.team_name} · <span className="cream">{record.season}</span> · {record.goals_scored}G / {record.assists}A</span>
-                        </div>
-
-                        <div className="record-right font-mono">
-                          <span className="record-val cream font-bold">{record.total_points}</span>
-                          <span className="record-unit zinc">pts</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Hall of Fame: Goals (Golden Boots) */}
-              {(recordsFilter === 'all' || recordsFilter === 'goals') && (
-                <div className="vault-sidebar-card">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                    <SoccerBall size={16} weight="bold" style={{ color: 'var(--text-primary)' }} />
-                    <div>
-                      <h3 style={{ fontSize: '13px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                        All-Time Most Prolific Goal Seasons
-                      </h3>
-                      <p className="zinc" style={{ fontSize: '11px', margin: '2px 0 0 0' }}>
-                        Most clinical individual finishing campaigns since 2016
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="vault-records-scrollable" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {(vaultData.hall_of_fame_goals || []).map((record, index) => (
-                      <div
-                        key={`hof-goals-${index}`}
-                        onClick={() => handlePlayerClick(record)}
-                        className={`vault-record-row font-mono ${index === 0 ? 'is-leader' : ''}`}
-                        title={`Click to inspect ${record.web_name}'s full ${record.season} campaign stats`}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handlePlayerClick(record);
-                          }
-                        }}
-                      >
-                        <div className="record-left">
-                          <span className="record-rank zinc">#{index + 1}</span>
-                          <span className="record-pos zinc">[{record.position}]</span>
-                          <span className="record-name cream font-bold">{record.web_name}</span>
-                          <span className="record-meta zinc">{record.team_name} · <span className="cream">{record.season}</span> · {record.assists} assists</span>
-                        </div>
-
-                        <div className="record-right font-mono">
-                          <span className="record-val cream font-bold">{record.goals_scored}</span>
-                          <span className="record-unit zinc">goals</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {line.map(row => (
+              <button type="button" key={row.player_code ?? row.web_name} onClick={() => inspect(row)}>
+                <b>{row.web_name}</b>
+                <strong>{row.total_points ?? '—'} pts</strong>
+                <small>{!row.is_starter && row.position + ' · '}{row.team_name}</small>
+                <small>{price(row)}</small>
+              </button>
+            ))}
           </div>
-        )}
-
-        {/* 6. Tab View 3: 10-Season Overview Table with Sticky Season Column */}
-        {activeTab === 'comparison' && (
-          <div
-            role="tabpanel"
-            id="vault-panel-comparison"
-            aria-labelledby="vault-tab-comparison"
-            tabIndex={0}
-            className="data-table-container vault-table-container"
-          >
-            <div style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div>
-                <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                  10-Season Premier League Comparative Matrix
-                </h3>
-                <p className="zinc" style={{ fontSize: '12px', margin: '3px 0 0 0' }}>
-                  Click column headers to sort by total goals, assists, top point haulers, or Golden Boot tallies.
-                </p>
-              </div>
-              <span className="font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                Sorted by: <strong className="cream">{sortKey.replace('_', ' ').toUpperCase()} ({sortDir.toUpperCase()})</strong>
-              </span>
-            </div>
-
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '650px' }}>
-              <thead>
-                <tr style={{
-                  borderBottom: '1px solid var(--border-subtle)',
-                  color: 'var(--text-secondary)',
-                  fontSize: '11px',
-                  position: 'sticky',
-                  top: 0,
-                  backgroundColor: 'var(--bg-surface-1)',
-                  zIndex: 4
-                }}>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th vault-table-sticky-col"
-                    onClick={() => handleHeaderSort('season')}
-                    style={{ padding: '10px 12px', cursor: 'pointer', userSelect: 'none', minWidth: '90px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span>SEASON</span>
-                      {sortKey === 'season' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th"
-                    onClick={() => handleHeaderSort('top_points')}
-                    style={{ padding: '10px 12px', cursor: 'pointer', userSelect: 'none', minWidth: '180px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span>TOP POINTS HAULER</span>
-                      {sortKey === 'top_points' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th"
-                    onClick={() => handleHeaderSort('top_scorer_goals')}
-                    style={{ padding: '10px 12px', cursor: 'pointer', userSelect: 'none', minWidth: '170px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span>GOLDEN BOOT</span>
-                      {sortKey === 'top_scorer_goals' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th"
-                    onClick={() => handleHeaderSort('total_goals')}
-                    style={{ padding: '10px 12px', textAlign: 'right', cursor: 'pointer', userSelect: 'none', minWidth: '110px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', width: '100%' }}>
-                      <span>TOTAL GOALS</span>
-                      {sortKey === 'total_goals' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th"
-                    onClick={() => handleHeaderSort('total_assists')}
-                    style={{ padding: '10px 12px', textAlign: 'right', cursor: 'pointer', userSelect: 'none', minWidth: '110px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', width: '100%' }}>
-                      <span>TOTAL ASSISTS</span>
-                      {sortKey === 'total_assists' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th
-                    scope="col"
-                    className="font-mono sortable-th"
-                    onClick={() => handleHeaderSort('total_players')}
-                    style={{ padding: '10px 12px', textAlign: 'right', cursor: 'pointer', userSelect: 'none', minWidth: '90px' }}
-                  >
-                    <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', width: '100%' }}>
-                      <span>PLAYERS</span>
-                      {sortKey === 'total_players' && (sortDir === 'asc' ? <CaretUp size={12} weight="bold" /> : <CaretDown size={12} weight="bold" />)}
-                    </div>
-                  </th>
-                  <th scope="col" className="font-mono" style={{ padding: '10px 12px', textAlign: 'center', minWidth: '100px' }}>
-                    ACTION
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedSeasons.map(s => {
-                  const isCurrent = s.season === selectedSeason;
-                  return (
-                    <tr
-                      key={`comp-row-${s.season}`}
-                      style={{
-                        borderBottom: '1px solid var(--border-subtle)',
-                        backgroundColor: isCurrent ? 'var(--bg-surface-2)' : 'transparent',
-                        fontSize: '12px'
-                      }}
-                    >
-                      <th scope="row" className="font-mono vault-table-sticky-col" style={{
-                        padding: '10px 12px',
-                        fontWeight: 700,
-                        textAlign: 'left',
-                        color: isCurrent ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        borderLeft: isCurrent ? '2px solid var(--text-primary)' : '2px solid transparent'
-                      }}>
-                        {s.season}
-                      </th>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span className="cream font-bold">{s.top_points_name}</span>{' '}
-                        <span className="font-mono zinc" style={{ fontSize: '11px' }}>({s.top_points} pts)</span>
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span className="cream font-bold">{s.top_scorer_name}</span>{' '}
-                        <span className="font-mono zinc" style={{ fontSize: '11px' }}>({s.top_scorer_goals} goals)</span>
-                      </td>
-                      <td className="font-mono cream font-bold" style={{ padding: '10px 12px', textAlign: 'right' }}>
-                        {s.total_goals?.toLocaleString()}
-                      </td>
-                      <td className="font-mono zinc" style={{ padding: '10px 12px', textAlign: 'right' }}>
-                        {s.total_assists?.toLocaleString()}
-                      </td>
-                      <td className="font-mono zinc" style={{ padding: '10px 12px', textAlign: 'right' }}>
-                        {s.total_players}
-                      </td>
-                      <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className="wire-btn font-mono"
-                          onClick={() => {
-                            setSelectedSeason(s.season);
-                            setActiveTab('pitch');
-                          }}
-                          aria-label={`View tactical pitch for ${s.season}`}
-                        >
-                          View Pitch
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-      {/* 8. Dedicated Historical Player Detail Modal */}
-      {inspectedHistoricalPlayer && (
-        <ErrorBoundary componentName="Historical Player">
-          <HistoricalPlayerDetailModal
-            player={inspectedHistoricalPlayer}
-            onClose={() => setInspectedHistoricalPlayer(null)}
-          />
-        </ErrorBoundary>
-      )}
-    </div>
+        </div>
+      ))}
+      <p>{total(bench)} bench pts · {total(players)} squad pts</p>
+    </section>
   );
 }
 
-// Subcomponent: Direction J Historical Player Token
-function HistoricalPlayerCard({ player, isCaptain, onInspect }) {
-  if (!player) return null;
-
-  const pos = (player.position || 'MID').toUpperCase();
-  const cost = Number(player.now_cost || 0).toFixed(1);
-
+function PlayerHistory({ player, rows, onClose }) {
+  const selected = rows.find(row => row.season === player.season);
   return (
-    <div
-      className={`wire-token vault-token ${isCaptain ? 'is-captain' : ''}`}
-    >
-      <button
-        type="button"
-        className="wire-token-main"
-        aria-label={`${player.web_name}, ${pos}, £${cost}m, ${player.total_points} pts`}
-        onClick={() => onInspect && onInspect(player)}
-        title={`Inspect ${player.web_name} (${player.season})`}
-      >
-        <span className="wire-token-name">{player.web_name}</span>
-        <span className="wire-token-pts font-mono">
-          {player.total_points}
-          <span className="wire-token-unit">pts</span>
-        </span>
-      </button>
-
-      <div className="wire-token-meta">
-        <span className="wire-token-fixture font-mono">
-          [{pos}] · {player.team_name} · £{cost}m
-        </span>
-        {isCaptain && (
-          <span className="wire-token-armband font-mono" title="Armband pick (Season Top Scorer)">
-            [C]
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Subcomponent: Dedicated Historical Player Inspection Modal (Direction J)
-function HistoricalPlayerDetailModal({ player, onClose }) {
-  if (!player) return null;
-
-  const pos = (player.position || 'MID').toUpperCase();
-  const cost = Number(player.now_cost || 0).toFixed(1);
-
-  return (
-    <Dialog
-      isOpen={Boolean(player)}
-      onClose={onClose}
-      width="min(520px, calc(100vw - 24px))"
-      aria-labelledby="historical-player-title"
-    >
-      <div
-        className="modal-container"
-        tabIndex={-1}
-        style={{
-          backgroundColor: 'var(--bg-surface-1)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: 'var(--shadow-modal)',
-          maxWidth: '520px',
-          width: '100%',
-          overflow: 'hidden',
-          outline: 'none'
-        }}
-      >
-        {/* Header Strip */}
-        <div style={{
-          padding: '12px 16px',
-          backgroundColor: 'var(--bg-surface-2)',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="font-mono zinc" style={{ fontSize: '11px', letterSpacing: '0.05em' }}>
-              [{player.season} RETROSPECTIVE]
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="wire-btn font-mono"
-            style={{ padding: '2px 6px' }}
-            aria-label="Close modal"
-          >
-            <X size={14} weight="bold" />
-          </button>
+    <Dialog variant="detail" isOpen onClose={onClose} aria-labelledby="historical-player-title">
+      <div className="modal-content vault-history">
+        <div className="dialog-heading vault-bar">
+          <h2 id="historical-player-title">{player.web_name} · {player.season}</h2>
+          <button type="button" className="modal-close-btn" aria-label="Close player history" data-dismiss><X /></button>
         </div>
-
-        {/* Player Profile Hero */}
-        <div style={{ padding: '16px 20px' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <div>
-              <div className="font-mono zinc" style={{ fontSize: '12px', marginBottom: '4px' }}>
-                [{pos}] · {player.team_name}
-              </div>
-              <h2 id="historical-player-title" className="cream font-bold" style={{ fontSize: '20px', margin: 0, letterSpacing: '-0.02em' }}>
-                {player.first_name ? `${player.first_name} ${player.second_name}` : player.web_name}
-              </h2>
-            </div>
-
-            <div className="font-mono" style={{ textAlign: 'right' }}>
-              <div className="cream font-bold" style={{ fontSize: '26px', lineHeight: 1 }}>
-                {player.total_points}
-              </div>
-              <div className="zinc" style={{ fontSize: '10px', marginTop: '2px' }}>
-                TOTAL POINTS
-              </div>
-            </div>
-          </div>
-
-          {/* Key Campaign Stats Bento Grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '8px',
-            marginBottom: '16px'
-          }}>
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>CAMPAIGN PRICE</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                £{cost}m
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>GOALS SCORED</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                {player.goals_scored || 0}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>ASSISTS LOGGED</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                {player.assists || 0}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>CLEAN SHEETS</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                {player.clean_sheets || 0}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>BONUS POINTS</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                {player.bonus || 0}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: 'var(--bg-surface-2)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xs)', padding: '8px 10px' }}>
-              <div className="zinc font-mono" style={{ fontSize: '10px' }}>MINUTES PLAYED</div>
-              <div className="font-mono cream font-bold" style={{ fontSize: '15px', marginTop: '2px' }}>
-                {player.minutes ? Number(player.minutes).toLocaleString() : '-'}
-              </div>
-            </div>
-          </div>
-
-          {/* Squad Status Strip */}
-          <div style={{
-            backgroundColor: 'var(--bg-surface-2)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-xs)',
-            padding: '8px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Trophy size={14} weight="bold" style={{ color: 'var(--text-primary)' }} />
-              <span className="cream" style={{ fontSize: '11px', fontWeight: 600 }}>
-                {player.is_starter === 1 ? 'Official Dream Team XI Starter' : 'Dream Team Squad Bench'}
-              </span>
-            </div>
-            <span className="font-mono zinc" style={{ fontSize: '11px' }}>
-              {player.season} Campaign
-            </span>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div style={{
-          padding: '10px 16px',
-          backgroundColor: 'var(--bg-surface-2)',
-          borderTop: '1px solid var(--border-subtle)',
-          display: 'flex',
-          justifyContent: 'flex-end'
-        }}>
-          <button
-            type="button"
-            className="wire-btn font-mono"
-            onClick={onClose}
-          >
-            Close Retrospective
-          </button>
-        </div>
+        <p>{selected.team_name} · {selected.position} · {price(selected)}
+          {selected.is_starter === 1 && ' · Dream Team XI'}
+          {selected.is_starter === 0 && ' · Dream Team bench'}
+        </p>
+        <p>{selected.clean_sheets ?? '—'} clean sheets · {selected.bonus ?? '—'} bonus pts</p>
+        <table>
+          <caption>Seasons in Dream Teams and records</caption>
+          <thead><tr><th>Season</th><th>Pts</th><th>Goals</th><th>Assists</th><th>Mins</th></tr></thead>
+          <tbody>{rows.map(row => (
+            <tr key={row.season} aria-current={row === selected ? 'true' : undefined}>
+              <th scope="row">{row.season}</th>
+              <td>{row.total_points ?? '—'}</td><td>{row.goals_scored ?? '—'}</td>
+              <td>{row.assists ?? '—'}</td><td>{row.minutes ?? '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
       </div>
     </Dialog>
   );

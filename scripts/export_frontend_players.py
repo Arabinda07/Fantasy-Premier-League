@@ -4,16 +4,17 @@ import json
 import os
 import sys
 import tempfile
+from pathlib import Path
 import pandas as pd
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-def export_frontend_players(season: str = "2026-27", gw: int = 2) -> bool:
-    preds_gw_path = os.path.join(REPO_ROOT, "data", season, f"fixture_predictions_gw{gw}.csv")
-    preds_main_path = os.path.join(REPO_ROOT, "data", season, "fixture_predictions.csv")
+def export_frontend_players(season: str = "2026-27", gw: int = 2, data_root: str = "data") -> bool:
+    preds_gw_path = os.path.join(REPO_ROOT, data_root, season, f"fixture_predictions_gw{gw}.csv")
+    preds_main_path = os.path.join(REPO_ROOT, data_root, season, "fixture_predictions.csv")
     preds_path = preds_gw_path if os.path.exists(preds_gw_path) else preds_main_path
 
-    players_raw_path = os.path.join(REPO_ROOT, "data", season, "players_raw.csv")
+    players_raw_path = os.path.join(REPO_ROOT, data_root, season, "players_raw.csv")
     out_json_path = os.path.join(REPO_ROOT, "frontend", "public", "data", "players_full.json")
 
     if not os.path.exists(preds_path):
@@ -22,6 +23,19 @@ def export_frontend_players(season: str = "2026-27", gw: int = 2) -> bool:
 
     preds_df = pd.read_csv(preds_path)
     print(f"Loaded {len(preds_df)} player predictions from {preds_path}")
+
+    if preds_df.empty or not preds_df["gw"].eq(gw).all():
+        raise ValueError(f"Missing or mismatched GW{gw} predictions")
+
+    market = {}
+    latest = max(Path(players_raw_path).parent.glob("price_history/????-??-??.csv"), default=None)
+    if latest:
+        with latest.open(newline="", encoding="utf-8") as prices:
+            for price in csv.DictReader(prices):
+                market[int(price["player_code"])] = {
+                    "price_date": price["date"],
+                    "price_net_velocity": int(price["net_velocity"]),
+                }
 
     # Load players_raw for element_id and cost mappings
     raw_lookup = {}
@@ -58,13 +72,13 @@ def export_frontend_players(season: str = "2026-27", gw: int = 2) -> bool:
 
         p_code = int(clean_rec.get("player_code", clean_rec.get("code", 0)))
         raw_meta = raw_lookup.get(p_code, {})
+        clean_rec.update(market.get(p_code, {}))
 
         cost = raw_meta.get("now_cost")
         if cost is None:
             cost = clean_rec.get("now_cost")
         if cost is None or float(cost) <= 0:
-            pos = str(clean_rec.get("position", "MID")).upper()
-            cost = 4.0 if pos == "GK" else (4.5 if pos == "DEF" else 5.0)
+            raise ValueError(f"Missing price for player {p_code}")
         else:
             cost = float(cost)
             if cost > 25.0:
@@ -107,4 +121,4 @@ def export_frontend_players(season: str = "2026-27", gw: int = 2) -> bool:
 
 if __name__ == "__main__":
     gw_arg = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-    export_frontend_players(season="2026-27", gw=gw_arg)
+    sys.exit(0 if export_frontend_players(season="2026-27", gw=gw_arg) else 1)

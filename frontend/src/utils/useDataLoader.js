@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getLatestMatchdayData, loadJson } from './loadLatestMatchday.js';
+import { forgetJson, getLatestMatchdayData, loadJson } from './loadLatestMatchday.js';
 
 const datasets = {
+  scout: ['players_full'],
   transfers: ['players_full'],
   rivals: ['players_full'],
   market: ['players_full'],
@@ -36,6 +37,9 @@ export default function useDataLoader(tab) {
     data: ready ? result.data : null,
     error: ready ? result.error : null,
     isLoading: required && !ready,
-    retry: () => setAttempt(n => n + 1),
+    retry: () => {
+      datasets[tab]?.forEach(forgetJson);
+      setAttempt(n => n + 1);
+    },
   };
 }

@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 const apiMiddleware = async (req, res, next) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/sync') {
+  if (url.pathname === '/api/sync' || url.pathname === '/api/deadlines') {
     req.query = Object.fromEntries(url.searchParams);
     if (url.searchParams.getAll('entry_id').length > 1) req.query.entry_id = '';
     res.status = (code) => {
@@ -18,10 +18,11 @@ const apiMiddleware = async (req, res, next) => {
       return res;
     };
     try {
-      const { default: syncHandler } = await import('../api/sync.js');
-      await syncHandler(req, res);
+      const { default: handler } = url.pathname === '/api/sync'
+        ? await import('../api/sync.js') : await import('../api/deadlines.js');
+      await handler(req, res);
     } catch (err) {
-      console.error('[Vite Dev /api/sync Error]:', err);
+      console.error('[Vite Dev API Error]', err);
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ success: false, error: 'SERVER_ERROR', message: 'An unexpected error occurred while syncing with FPL servers.' }));

@@ -283,7 +283,7 @@ export function findPlayerData(pick, lookups) {
 
   // 4. Exact Position + Web name lookup
   const nameKey = pick.web_name ? pick.web_name.toLowerCase().trim() : '';
-  const posKey = pick.position ? pick.position.toUpperCase().trim() : '';
+  const posKey = typeof pick.position === 'string' ? pick.position.toUpperCase().trim() : '';
   if (nameKey && posKey && byNameAndPos && byNameAndPos.has(`${nameKey}_${posKey}`)) {
     return byNameAndPos.get(`${nameKey}_${posKey}`);
   }
@@ -326,65 +326,15 @@ export function reconcileSquad(squadPicks = [], allPlayers = []) {
         is_vice_captain: isViceCaptain,
         bench_order: benchOrder,
         cost: Number(baseCost.toFixed(1)),
-        selling_price: Number(baseCost.toFixed(1)),
-        purchase_price: Number(purchaseCost.toFixed(1)),
-        expected_points: Number(Number(rawMatch.expected_points || 3.5).toFixed(2)),
-        floor_p10: Number(Number(rawMatch.floor_p10 || (rawMatch.expected_points * 0.4) || 1.5).toFixed(1)),
-        median_p50: Number(Number(rawMatch.median_p50 || (rawMatch.expected_points * 0.9) || 3.5).toFixed(1)),
-        ceiling_p90: Number(Number(rawMatch.ceiling_p90 || (rawMatch.expected_points * 1.6) || 6.5).toFixed(1)),
-        haul_prob: Number(Number(rawMatch.haul_prob || (rawMatch.expected_points >= 5 ? 0.15 : 0.04)).toFixed(2)),
-        p_start: Number(Number(rawMatch.p_start || 0.95).toFixed(2)),
-        p_mins_60: Number(Number(rawMatch.p_mins_60 || 0.85).toFixed(2)),
-        hook_hazard: Number(Number(rawMatch.hook_hazard || 0.05).toFixed(2)),
-        rest_days: rawMatch.rest_days != null ? rawMatch.rest_days : 7,
-        sp_pk_order: rawMatch.sp_pk_order || null,
-        sp_ck_order: rawMatch.sp_ck_order || null,
-        sp_fk_order: rawMatch.sp_fk_order || null,
-        fixture_details: rawMatch.fixture_details || {
-          home_team: rawMatch.fixture_venue === 'H' ? rawMatch.team : (rawMatch.fixture_opponent || 'Opponent'),
-          away_team: rawMatch.fixture_venue === 'A' ? rawMatch.team : (rawMatch.fixture_opponent || 'Opponent'),
-          home_cs_prob: 0.28,
-          away_cs_prob: 0.24,
-          most_likely_score: '1-1',
-        },
+        selling_price: pick.selling_price == null ? null : Number(baseCost.toFixed(1)),
+        purchase_price: pick.purchase_price == null ? null : Number(purchaseCost.toFixed(1)),
+        expected_points: Number(Number(rawMatch.expected_points ?? 0).toFixed(2)),
+        p_mins_60: rawMatch.p_mins_60 ?? rawMatch.p_60_plus,
+        fixture_details: rawMatch.fixture_details,
       };
     }
 
-    // Fallback card if player is unindexed
-    const inferredPos = posSlot === 1 || posSlot === 12 ? 'GK' : (posSlot <= 6 ? 'DEF' : (posSlot <= 11 ? 'MID' : 'FWD'));
-    return {
-      player_code: pick.element || 99000 + idx,
-      element_id: pick.element || idx + 1,
-      web_name: pick.web_name || `Player #${pick.element || idx + 1}`,
-      team: 'Premier League',
-      position: inferredPos,
-      cost: Number(baseCost.toFixed(1)),
-      selling_price: Number(baseCost.toFixed(1)),
-      purchase_price: Number(purchaseCost.toFixed(1)),
-      expected_points: 3.5,
-      is_starter: isStarter,
-      is_captain: isCaptain,
-      is_vice_captain: isViceCaptain,
-      bench_order: benchOrder,
-      floor_p10: 1.5,
-      median_p50: 3.2,
-      ceiling_p90: 6.0,
-      haul_prob: 0.05,
-      p_start: 0.90,
-      p_mins_60: 0.80,
-      hook_hazard: 0.08,
-      rest_days: 7,
-      sp_pk_order: null,
-      sp_ck_order: null,
-      sp_fk_order: null,
-      fixture_details: {
-        home_team: 'Premier League',
-        away_team: 'Opponent',
-        home_cs_prob: 0.25,
-        away_cs_prob: 0.25,
-        most_likely_score: '1-1',
-      },
-    };
+    throw new Error('Squad player missing from forecast.');
   });
 }
 
@@ -945,10 +895,7 @@ export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeT
             expected_points: pOutXp,
           },
           player_in: {
-            player_code: pIn.player_code,
-            web_name: pIn.web_name,
-            team: pIn.team,
-            position: pIn.position,
+            ...pIn,
             cost: Number(pIn.now_cost || 5.0),
             expected_points: pInXp,
           },
@@ -994,7 +941,7 @@ export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeT
 
             const in1Cost = Number(in1.now_cost || 5.0);
             const in2Cost = Number(in2.now_cost || 5.0);
-            if (in1Cost + in2Cost > jointBudget) continue;
+            if (Math.round((in1Cost + in2Cost) * 10) > Math.round(jointBudget * 10)) continue;
 
             // Verify team limits
             const tempTeamCounts = { ...teamCounts };
@@ -1016,8 +963,8 @@ export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeT
               pairwiseUpgrades.push({
                 type: '2-FT Pair',
                 moves: [
-                  { out: out1.web_name, in: in1.web_name, out_cost: out1Cost, in_cost: in1Cost },
-                  { out: out2.web_name, in: in2.web_name, out_cost: out2Cost, in_cost: in2Cost },
+                  { out: out1.web_name, in: in1.web_name, player_out: out1, player_in: in1, out_cost: out1Cost, in_cost: in1Cost },
+                  { out: out2.web_name, in: in2.web_name, player_out: out2, player_in: in2, out_cost: out2Cost, in_cost: in2Cost },
                 ],
                 net_gain: combinedGain,
                 total_cost_delta: Number((in1Cost + in2Cost - out1Cost - out2Cost).toFixed(1)),
@@ -1032,13 +979,11 @@ export function evaluateTransfers(squad = [], allPlayers = [], bank = 0.0, freeT
     pairwiseUpgrades.sort((a, b) => b.net_gain - a.net_gain);
   }
 
-  const topTransfers = singleUpgrades.slice(0, freeTransfers >= 2 ? 2 : 1);
-  const totalNetGain = topTransfers.reduce((acc, t) => acc + t.net_gain, 0);
-
+  const best = singleUpgrades[0];
   return {
-    transfers: topTransfers,
+    transfers: best ? [best] : [],
     pairwise_transfers: pairwiseUpgrades.slice(0, 3),
-    net_gain: Number(totalNetGain.toFixed(2)),
+    net_gain: best?.net_gain ?? 0,
   };
 }
 
@@ -1116,17 +1061,14 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
     const rawPicks = rival.picks || rival.squad_elements || [];
     const rivalSquad = rawPicks.map((p) => {
       const obj = typeof p === 'object' ? p : { element: p };
-      return findPlayerData(obj, lookups) || {
-        player_code: obj.element || 0,
-        web_name: `Player #${obj.element || 0}`,
-        team: 'PL',
-        position: 'MID',
-        cost: 6.0,
-        expected_points: 4.0,
-      };
+      return findPlayerData(obj, lookups);
     });
+    if (rivalSquad.length !== 15 || rivalSquad.some(player => !Number.isFinite(player?.expected_points))) {
+      return { ...rival, captain_name: null };
+    }
 
     const rivalCodes = new Set(rivalSquad.map((p) => Number(p.player_code || p.code)));
+    if (rivalCodes.size !== 15 || userCodes.size !== 15) return { ...rival, captain_name: null };
 
     const sharedNames = userSquad
       .filter((p) => rivalCodes.has(Number(p.player_code || p.code)))
@@ -1141,7 +1083,7 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
           pos: p.position,
           team: p.team,
           cost: rawC > 20 ? Number((rawC / 10).toFixed(1)) : Number(rawC.toFixed(1)),
-          xp: Number(Number(p.expected_points || 4.5).toFixed(1)),
+          xp: Number(Number(p.expected_points ?? 0).toFixed(1)),
         };
       });
 
@@ -1154,7 +1096,7 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
           pos: p.position,
           team: p.team,
           cost: rawC > 20 ? Number((rawC / 10).toFixed(1)) : Number(rawC.toFixed(1)),
-          xp: Number(Number(p.expected_points || 4.5).toFixed(1)),
+          xp: Number(Number(p.expected_points ?? 0).toFixed(1)),
         };
       });
 
@@ -1172,18 +1114,18 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
       threatLevel = 'MEDIUM';
     }
 
-    const captMatch = rivalSquad.find((p) => Number(p.player_code || p.code) === Number(rival.captain_element));
+    const captMatch = rivalSquad.find((p) => Number(p.element_id ?? p.id) === Number(rival.captain_element));
 
     return {
       entry_id: rival.entry_id,
       manager_name: rival.manager_name,
       team_name: rival.team_name,
-      overall_rank: rival.overall_rank || rival.rank || 1,
-      rank: rival.rank || 1,
+      overall_rank: rival.overall_rank ?? rival.rank,
+      rank: rival.rank,
       overall_points: rival.total_points || rival.overall_points || 0,
       total_points: rival.total_points || 0,
       event_points: rival.event_points || 0,
-      captain_name: captMatch ? captMatch.web_name : (rival.captain_name || 'Haaland'),
+      captain_name: captMatch ? captMatch.web_name : (rival.captain_name ?? null),
       captain_code: rival.captain_element || null,
       shared_players: sharedNames,
       differentials: rivalDiffCards.map((p) => p.name),
@@ -1200,35 +1142,29 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
   });
 }
 
-/**
- * Generate 5-Gameweek Multi-Horizon Roadmap
- */
-export function generateMultiGwRoadmap(solvedLineup, allPlayers = [], currentGw = 2, transferAnalysis = null) {
-  const gwList = [currentGw, currentGw + 1, currentGw + 2, currentGw + 3, currentGw + 4];
-  const roadmap = [];
-
-  const firstIn = transferAnalysis?.pairwise_transfers?.map(p => p.in || p.in_player) ||
-                  transferAnalysis?.transfers?.map(t => t.in || t.in_player) || [];
-  const firstOut = transferAnalysis?.pairwise_transfers?.map(p => p.out || p.out_player) ||
-                   transferAnalysis?.transfers?.map(t => t.out || t.out_player) || [];
-
-  for (let i = 0; i < gwList.length; i++) {
-    const gwNum = gwList[i];
-    const decay = 1.0 - i * 0.04;
-    const projectedXp = Number(((solvedLineup?.startingXp || 50.0) * decay).toFixed(1));
-
-    roadmap.push({
-      gw: gwNum,
-      transfers_in: i === 0 ? firstIn : [],
-      transfers_out: i === 0 ? firstOut : [],
-      hits_taken: 0,
-      net_xp: projectedXp,
-      bank: 0.5,
-      ft_available: i === 0 ? (firstIn.length > 0 ? 0 : 1) : 1,
-    });
+// Score complete, legal packages against holding the same squad for this week.
+export function generateMultiGwRoadmap(squad, profile, gw, analysis, strategy) {
+  const { bank, free_transfers: ft } = profile;
+  if (!Number.isFinite(bank) || !Number.isInteger(ft) || ft < 0 || ft > 5) return [];
+  const hold = solveOptimalLineup(squad, strategy).startingXp;
+  const week = { gw, bank, transfers_in: [], transfers_out: [], hits_taken: 0, net_xp: hold, hold_xp: hold };
+  for (const option of [...analysis.transfers, ...analysis.pairwise_transfers]) {
+    const moves = option.moves ?? [option];
+    const swaps = new Map(moves.map(m => [m.player_out.player_code, m.player_in]));
+    const proposed = squad.map(p => swaps.get(p.player_code) ?? p);
+    const hits = Math.max(0, moves.length - ft);
+    const lineup = solveOptimalLineup(proposed, strategy);
+    const net = lineup.startingXp - hits * 4;
+    if (net > week.net_xp) {
+      week.lineup = lineup;
+      week.net_xp = net;
+      week.bank = option.remaining_bank;
+      week.hits_taken = hits;
+      week.transfers_in = moves.map(m => m.player_in.web_name);
+      week.transfers_out = moves.map(m => m.player_out.web_name);
+    }
   }
-
-  return roadmap;
+  return [week];
 }
 
 /**
@@ -1248,6 +1184,7 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
       gameweek: currentGw,
       is_completed: true,
       participated: false,
+      league_standings: syncedData.league_standings,
       strategy: selectedStrategy,
       manager_profile: {
         entry_id: profile.entry_id,
@@ -1257,7 +1194,7 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
         overall_points: profile.overall_points || 0,
         bank: profile.bank != null ? profile.bank : 0.0,
         team_value: profile.team_value != null ? profile.team_value : 100.0,
-        free_transfers: profile.free_transfers != null ? profile.free_transfers : 1,
+        free_transfers: profile.free_transfers ?? null,
         active_chip: null,
         event_points: 0,
         event_rank: 0,
@@ -1314,16 +1251,26 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
   const strategies = generateStrategyLineups(enrichedSquad);
 
   // 4. Evaluate transfer recommendations
-  const transferAnalysis = evaluateTransfers(enrichedSquad, allPlayers, profile.bank || 0.0, profile.free_transfers || 1);
+  const transferAnalysis = evaluateTransfers(enrichedSquad, allPlayers, profile.bank || 0.0, profile.free_transfers ?? 0);
 
   // 5. Chip simulations
   const chipSims = simulateChips(solved.starters, solved.bench, allPlayers);
 
   // 6. Enrich mini-league rivals
-  const enrichedRivals = analyzeRivals(syncedData.rivals || [], enrichedSquad, allPlayers);
+  const firstGw = allPlayers[0]?.gw;
+  const forecastGw = Number.isInteger(firstGw)
+    && allPlayers.every(p => p.gw === firstGw && Number.isFinite(p.expected_points)) ? firstGw : null;
+  const forecastsMatch = forecastGw === currentGw;
+  const enrichedRivals = forecastsMatch
+    ? analyzeRivals(syncedData.rivals || [], enrichedSquad, allPlayers)
+    : syncedData.rivals ?? [];
 
   // 7. Multi-horizon roadmap
-  const roadmap = generateMultiGwRoadmap(solved, allPlayers, currentGw, transferAnalysis);
+  const roadmap = forecastsMatch && !syncedData.is_completed
+    ? generateMultiGwRoadmap(enrichedSquad, profile, currentGw, transferAnalysis, selectedStrategy)
+    : [];
+  const recommended = roadmap[0]?.lineup ?? solved;
+  if (roadmap.length) delete roadmap[0].lineup;
 
   // 8. Structural Archetype Builds
   const structuralBuilds = generateStructuralBuilds(allPlayers, enrichedSquad);
@@ -1337,9 +1284,11 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
     season: '2026-27',
     gameweek: currentGw,
     is_completed: isCompleted,
+    forecast_gameweek: forecastGw,
+    league_standings: syncedData.league_standings,
     participated: true,
     strategy: selectedStrategy,
-    event_points: profile.event_points !== undefined ? profile.event_points : (syncedData.event_points || 0),
+    event_points: profile.event_points ?? syncedData.event_points ?? null,
     event_rank: profile.event_rank !== undefined ? profile.event_rank : (syncedData.event_rank || 0),
     manager_profile: {
       entry_id: profile.entry_id,
@@ -1347,9 +1296,9 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
       team_name: profile.team_name || `Team ${profile.entry_id}`,
       overall_rank: profile.overall_rank || 0,
       overall_points: profile.overall_points || 0,
-      bank: profile.bank != null ? profile.bank : 0.5,
-      team_value: profile.team_value != null ? profile.team_value : 100.5,
-      free_transfers: profile.free_transfers != null ? profile.free_transfers : 1,
+      bank: profile.bank ?? null,
+      team_value: profile.team_value ?? null,
+      free_transfers: profile.free_transfers ?? null,
       active_chip: profile.active_chip || null,
       event_points: profile.event_points || 0,
       event_rank: profile.event_rank || 0,
@@ -1368,9 +1317,9 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
     action_summary: {
       transfers: transferAnalysis.transfers,
       pairwise_transfers: transferAnalysis.pairwise_transfers || [],
-      captain: solved.captain ? solved.captain.web_name : 'Haaland',
-      vice_captain: solved.viceCaptain ? solved.viceCaptain.web_name : 'Salah',
-      net_gain: transferAnalysis.net_gain,
+      captain: recommended.captain?.web_name,
+      vice_captain: recommended.viceCaptain?.web_name,
+      net_gain: roadmap.length ? roadmap[0].net_xp - roadmap[0].hold_xp : null,
     },
     starting_xp: Number(actualStartingXp.toFixed(2)),
     total_xp: Number(actualTotalXp.toFixed(2)),
@@ -1380,10 +1329,10 @@ export function buildLiveMatchdayPayload(syncedData = {}, allPlayers = [], selec
     bench: actualBench,
     actual_starters: actualStarters,
     actual_bench: actualBench,
-    recommended_starters: solved.starters,
-    recommended_bench: solved.bench,
-    recommended_starting_xp: solved.startingXp,
-    recommended_total_xp: solved.totalXp,
+    recommended_starters: recommended.starters,
+    recommended_bench: recommended.bench,
+    recommended_starting_xp: recommended.startingXp,
+    recommended_total_xp: recommended.totalXp,
     multi_horizon_roadmap: roadmap,
     dixon_coles_fixtures: fallbackFixtures,
     strategies: strategies,

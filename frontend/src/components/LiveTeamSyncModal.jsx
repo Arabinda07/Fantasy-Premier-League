@@ -1,270 +1,85 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Dialog } from './Controls';
-import {
-  ArrowsClockwise,
-  X,
-  CheckCircle,
-  WarningCircle,
-  SoccerBall,
-  UsersThree,
-} from '@phosphor-icons/react';
+import '../styles/team-settings.css';
 
-export default function LiveTeamSyncModal({
-  isOpen,
-  onClose,
-  onSyncSuccess,
-  currentProfile
-}) {
-  const [entryId, setEntryId] = useState(
-    () => localStorage.getItem('fpl_synced_entry_id') || String(currentProfile?.entry_id || '9500404')
-  );
-  const [leagueId, setLeagueId] = useState(
-    () => localStorage.getItem('fpl_synced_league_id') || String(currentProfile?.league_id || '1305495')
-  );
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingStep, setLoadingStep] = useState('');
-  const [error, setError] = useState(null);
+export function TeamForm({ connection, onSyncSuccess, onExploreDemo }) {
+  const [entry, setEntry] = useState(connection?.entry ?? '');
+  const [league, setLeague] = useState(connection?.league ?? '');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
-  if (!isOpen) return null;
-
-  const handleSync = async (e) => {
-    if (e) e.preventDefault();
-    setError(null);
+  async function sync(event) {
+    event.preventDefault();
+    setError('');
     setSaved(false);
-
-    const cleanEntryId = String(entryId).trim();
-    if (!cleanEntryId || isNaN(Number(cleanEntryId))) {
-      setError('Please enter a valid numeric FPL Team ID.');
-      return;
-    }
-
-    setIsLoading(true);
-    setLoadingStep('Connecting to official FPL servers...');
-
+    setLoading(true);
     try {
-      const params = new URLSearchParams({ entry_id: cleanEntryId });
-      if (leagueId && String(leagueId).trim()) {
-        params.append('league_id', String(leagueId).trim());
-      }
-
-      setLoadingStep('Fetching picks & transfer history...');
-      const response = await fetch(`/api/sync?${params.toString()}`);
-      
-      const contentType = response.headers.get('content-type') || '';
-      let data;
-      if (contentType.includes('application/json')) {
-        data = await response.json();
-      } else {
-        throw new Error('Sync endpoint returned non-JSON data. If running locally, ensure the dev server is active.');
-      }
-
-      if (!response.ok || !data.success) {
-        if (data.error === 'ENTRY_NOT_FOUND') {
-          throw new Error(`FPL Team ID ${cleanEntryId} was not found on FPL servers.`);
-        } else if (data.error === 'FPL_MAINTENANCE') {
-          throw new Error('Official FPL API is currently updating gameweek data.');
-        } else {
-          throw new Error(data.message || 'Failed to fetch squad data.');
-        }
-      }
-
-      if (onSyncSuccess && !await onSyncSuccess(data)) return;
-
-      // Save to localStorage
-      try {
-        localStorage.setItem('fpl_synced_entry_id', cleanEntryId);
-        if (leagueId) localStorage.setItem('fpl_synced_league_id', String(leagueId).trim());
-      } catch (err) {
-        console.warn('LocalStorage write failed:', err);
-      }
-
-
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      if (await onSyncSuccess(entry, league)) setSaved(true);
     } catch (err) {
-      console.error('[Sync Modal Error]:', err);
-      setError(err.message || 'Unable to sync live data. Please check your connection or ID.');
+      setError(err.message || 'Check your Team ID and try again.');
     } finally {
-      setIsLoading(false);
-      setLoadingStep('');
+      setLoading(false);
     }
-  };
+  }
 
-  const handleResetOnboarding = () => {
+  return <form className="sync-form" onSubmit={sync} onChange={() => { setError(''); setSaved(false); }}>
+    {onExploreDemo && <div>
+      <p>Try the lineup and compare transfers without a Team ID.</p>
+      <button type="button" className="wire-link" disabled={loading} onClick={onExploreDemo}>Explore demo lineup →</button>
+    </div>}
+    <div className="form-group">
+      <label className="form-label" htmlFor="fpl-entry-id">FPL Team ID</label>
+      <input className="sync-input font-mono" id="fpl-entry-id" inputMode="numeric" required
+        aria-describedby="team-help" pattern="[1-9][0-9]*" title="Enter the digits after /entry/, starting with 1–9."
+        disabled={loading} value={entry} onChange={e => { setEntry(e.target.value.trim()); setLeague(''); }} />
+      <span className="input-help" id="team-help">Open Points on FPL and copy the number after /entry/ in the address bar. For example, /entry/<strong>9500404</strong>/history.</span>
+    </div>
+    <div className="form-group">
+      <label className="form-label" htmlFor="fpl-league-id">Mini-league ID (optional)</label>
+      <input className="sync-input font-mono" id="fpl-league-id" inputMode="numeric"
+        aria-describedby="league-help" pattern="[1-9][0-9]*" title="Enter the league number, starting with 1–9."
+        disabled={loading} value={league} onChange={e => setLeague(e.target.value.trim())} />
+      <span className="input-help" id="league-help">To track rivals, copy the number after /leagues-classic/ in your league address.</span>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    <button className="btn-primary-action" type="submit" disabled={loading}>
+      {loading ? 'Syncing squad…' : onExploreDemo ? 'Connect squad and view lineup' : 'Sync team'}
+    </button>
+    <span role="status">{loading ? 'Fetching picks and transfer history…' : saved ? 'Squad refreshed.' : ''}</span>
+  </form>;
+}
+
+export default function LiveTeamSyncModal({ isOpen, onClose, onDismissStart, onSyncSuccess, currentProfile: manager, connection, sourceGw, targetGw, timestamp }) {
+  const [error, setError] = useState('');
+  if (!isOpen) return null;
+  function disconnect() {
     try {
       localStorage.removeItem('fpl_has_onboarded');
       localStorage.removeItem('fpl_synced_entry_id');
       localStorage.removeItem('fpl_synced_league_id');
       window.location.reload();
-    } catch (e) {
-      console.warn(e);
+    } catch {
+      setError('Couldn’t disconnect. Check browser storage and try again.');
     }
-  };
+  }
 
-  const manager = currentProfile;
-
-  return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      width="min(600px, calc(100vw - 24px))"
-      aria-labelledby="sync-modal-title"
-    >
-      <div
-        className="modal-content sync-modal-content"
-        tabIndex={-1}
-        style={{ outline: 'none' }}
-      >
-        <div className="modal-header">
-          <div className="modal-title-group">
-            <SoccerBall size={20} weight="fill" className="modal-unboxed-icon" />
-            <div>
-              <h2 id="sync-modal-title" className="modal-title">
-                Team Settings & Sync
-              </h2>
-              <p className="modal-subtitle">
-                FPL Team ID & Mini-League Tracker
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="modal-close-btn"
-            onClick={onClose}
-            aria-label="Close modal"
-          >
-            <X size={16} weight="bold" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSync} className="sync-modal-body">
-          {error && (
-            <div className="sync-error-banner" role="alert">
-              <WarningCircle size={16} weight="fill" className="error-icon" />
-              <div>
-                <strong>Sync Notice</strong>
-                <p>{error}</p>
-              </div>
-            </div>
-          )}
-
-          {saved && (
-            <div className="sync-success-banner" role="status">
-              <CheckCircle size={16} weight="fill" className="success-icon" />
-              <span>Squad and mini-league synced successfully.</span>
-            </div>
-          )}
-
-          <div className="form-group">
-            <label htmlFor="fpl-entry-id" className="form-label">
-              FPL Team ID
-            </label>
-            <div className="input-action-row">
-              <input
-                id="fpl-entry-id"
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={entryId}
-                onChange={(e) => setEntryId(e.target.value)}
-                placeholder="e.g. 9500404"
-                className="sync-input font-mono"
-                required
-                disabled={isLoading}
-              />
-              <button
-                type="submit"
-                className="sync-submit-btn font-mono"
-                disabled={isLoading}
-              >
-                <ArrowsClockwise
-                  size={14}
-                  weight="bold"
-                  className={isLoading ? 'spin-animation' : ''}
-                />
-                <span>{isLoading ? 'Syncing...' : 'Sync Team'}</span>
-              </button>
-            </div>
-            <span className="input-help">
-              Found at: fantasy.premierleague.com/entry/<strong>{entryId || 'YOUR_ID'}</strong>/history
-            </span>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="fpl-league-id" className="form-label">
-              Mini-League ID (Optional)
-            </label>
-            <input
-              id="fpl-league-id"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={leagueId}
-              onChange={(e) => setLeagueId(e.target.value)}
-              placeholder="e.g. 1305495"
-              className="sync-input font-mono"
-              disabled={isLoading}
-            />
-            <span className="input-help">
-              Used to track your mini-league rivals and their captain picks.
-            </span>
-          </div>
-
-          {isLoading && (
-            <div className="sync-ticker-box">
-              <ArrowsClockwise size={15} className="spin-animation" />
-              <span>{loadingStep}</span>
-            </div>
-          )}
-
-          <div className="profile-preview-card">
-            <div className="profile-header">
-              <span className="profile-tag">
-                <UsersThree size={12} weight="bold" style={{ display: 'inline', marginRight: '4px' }} />
-                YOUR SQUAD DETAILS
-              </span>
-              <span className="profile-status">
-                <span className="live-sync-indicator" />
-                <span>CONNECTED</span>
-              </span>
-            </div>
-            <div className="profile-grid">
-              <div>
-                <div className="profile-label">Manager</div>
-                <div className="profile-val">{manager?.manager_name || 'Arabinda Saha'}</div>
-              </div>
-              <div>
-                <div className="profile-label">Team</div>
-                <div className="profile-val">{manager?.team_name || 'Fuljhore Giants'}</div>
-              </div>
-              <div>
-                <div className="profile-label">Bank</div>
-                <div className="profile-val font-mono">£{Number(manager?.bank || 0.0).toFixed(1)}m</div>
-              </div>
-              <div>
-                <div className="profile-label">Free Transfers</div>
-                <div className="profile-val font-mono">{manager?.free_transfers || 1} FT</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="modal-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <button
-              type="button"
-              className="btn-secondary font-mono"
-              style={{ fontSize: '11px', color: 'var(--text-muted)' }}
-              onClick={handleResetOnboarding}
-              title="Clear cached profile and restart onboarding"
-            >
-              Reset / Reopen Onboarding
-            </button>
-            <button type="button" className="btn-secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
-        </form>
+  return <Dialog isOpen onClose={onClose} onDismissStart={onDismissStart} aria-labelledby="sync-modal-title">
+    <div className="modal-content team-settings">
+      <div className="modal-header">
+        <h2 id="sync-modal-title" className="modal-title">Team settings</h2>
+        <button type="button" className="modal-close-btn" data-dismiss>Close</button>
       </div>
-    </Dialog>
-  );
+      {manager && <section aria-label="Connected squad">
+        <strong>{[manager.team_name, manager.manager_name].filter(Boolean).join(' · ') || 'Connected squad'}</strong>
+        <p className="font-mono">Bank {Number.isFinite(manager.bank) ? '£' + manager.bank.toFixed(1) + 'm' : '—'} · Estimated free transfers {manager.free_transfers ?? '—'}</p>
+        <p>Squad GW{sourceGw ?? '—'} · Planning GW{targetGw ?? '—'}
+          {timestamp && Number.isFinite(Date.parse(timestamp)) && ' · Synced ' + new Date(timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'}</p>
+      </section>}
+      <p>Read-only access. If sync fails, your current squad stays in place.</p>
+      <TeamForm connection={connection} onSyncSuccess={onSyncSuccess} />
+      {connection && <button className="wire-link" type="button" onClick={disconnect}>Disconnect team</button>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  </Dialog>;
 }

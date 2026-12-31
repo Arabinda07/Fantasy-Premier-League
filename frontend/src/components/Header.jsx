@@ -1,178 +1,69 @@
-import React, { useMemo } from 'react';
-import { ChoiceGroup, Choice } from './Controls';
-import {
-  SoccerBall,
-  ArrowsLeftRight,
-  GridNine,
-  TrendUp,
-  Flask,
-  UsersThree,
-  User,
-  Gear,
-  ClockCounterClockwise
-} from '@phosphor-icons/react';
+import { useRef, useState } from 'react';
+import { SoccerBall, List } from '@phosphor-icons/react';
+import { Choice, ChoiceGroup } from './Controls';
 
-export default function Header({
-  activeTab,
-  setActiveTab,
-  liveData,
-  selectedGw,
-  availableGameweeks,
-  onSelectGw,
-  onOpenSyncModal,
-  activeChip = 'none',
-  freeTransfers
-}) {
-  const manager = liveData?.manager_profile;
-  const isSynced = Boolean(
-    manager?.entry_id ||
-    (typeof window !== 'undefined' && localStorage.getItem('fpl_synced_entry_id'))
+const tabs = { pitch: 'Lineup', transfers: 'Planner', rivals: 'Rivals', fixtures: 'Fixtures', market: 'Prices', math: 'Forecaster', vault: 'Vault' };
+const research = ['fixtures', 'market', 'math'];
+
+export function MastheadBrand() {
+  return <span className="masthead-brand"><SoccerBall weight="fill" size={22} /> FPL Dugout</span>;
+}
+
+export default function Header({ activeTab, setActiveTab, liveData, selectedGw, availableGameweeks, onSelectGw, onOpenSyncModal, latestGw }) {
+  const [now] = useState(Date.now);
+  const menuButton = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const manager = liveData.synced && liveData.manager_profile;
+  const inResearch = research.includes(activeTab);
+  const timestamp = liveData.timestamp ?? liveData.guardrail_audit?.timestamp;
+  const updated = Date.parse(timestamp);
+  const mobileLink = (id, label = tabs[id]) => (
+    <button type="button" key={id} aria-current={activeTab === id ? 'page' : undefined}
+      onClick={() => setActiveTab(id)}>{label}</button>
   );
-
-  const currentFt = freeTransfers !== undefined ? freeTransfers : (manager?.free_transfers ?? 1);
-
-  const tabs = useMemo(() => {
-    const tabMap = {
-      pitch: {
-        id: 'pitch',
-        label: 'My Lineup',
-        shortLabel: 'Lineup',
-        icon: SoccerBall,
-        badge: activeChip !== 'none' ? activeChip.toUpperCase() : null,
-        badgeType: 'chip'
-      },
-      transfers: {
-        id: 'transfers',
-        label: 'Transfer Planner',
-        shortLabel: 'Planner',
-        icon: ArrowsLeftRight,
-        badge: isSynced ? `${currentFt} FT` : null,
-        badgeType: currentFt === 0 ? 'muted' : 'neutral'
-      },
-      rivals: {
-        id: 'rivals',
-        label: 'Mini-Leagues',
-        shortLabel: 'Rivals',
-        icon: UsersThree
-      },
-      fixtures: {
-        id: 'fixtures',
-        label: 'Fixture Ticker',
-        shortLabel: 'Fixtures',
-        icon: GridNine
-      },
-      market: {
-        id: 'market',
-        label: 'Price Trends',
-        shortLabel: 'Prices',
-        icon: TrendUp,
-        badge: 'LIVE',
-        badgeType: 'alert'
-      },
-      math: {
-        id: 'math',
-        label: 'Points Forecaster',
-        shortLabel: 'Forecaster',
-        icon: Flask
-      },
-      vault: {
-        id: 'vault',
-        label: 'Historical Vault',
-        shortLabel: 'Vault',
-        icon: ClockCounterClockwise
-      }
-    };
-
-    const order = isSynced
-      ? ['pitch', 'transfers', 'rivals', 'fixtures', 'market', 'math', 'vault']
-      : ['vault', 'fixtures', 'market', 'math', 'pitch', 'transfers', 'rivals'];
-
-    return order.map(id => tabMap[id]);
-  }, [isSynced, activeChip, currentFt]);
-
   return (
-    <header className="top-nav">
-      <div className="top-nav-inner">
-        {/* Tier 1: Brand section */}
-        <div className="brand-section">
-          <div className="brand-badge-group">
-            <SoccerBall size={18} weight="fill" className="brand-icon" />
-            <span className="brand-title brand-title-full">FPL Dugout</span>
-            <span className="brand-title brand-title-short">Dugout</span>
-          </div>
-          <span className="brand-meta font-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <span className="brand-season-tag">{liveData?.season || '2026-27'}</span>
-            <span className="brand-dot">·</span>
-            {availableGameweeks && availableGameweeks.length > 1 ? (
-              <select
-                value={selectedGw || liveData?.gameweek || 1}
-                onChange={(e) => onSelectGw && onSelectGw(Number(e.target.value))}
-                className="font-mono brand-gw-select"
-                aria-label="Select Gameweek"
-              >
-                {availableGameweeks.map(gw => (
-                  <option key={gw} value={gw}>GW{gw}</option>
-                ))}
-              </select>
-            ) : (
-              <span className="brand-gw-static">GW{liveData?.gameweek || selectedGw || 1}</span>
-            )}
-          </span>
-        </div>
-
-        {/* Tier 2: Center navigation tabs (Tab list with roving tabindex & horizontal scroll) */}
-        <div className="nav-tabs-wrapper">
-          <ChoiceGroup
-            value={activeTab}
-            onChange={setActiveTab}
-            role="tablist"
-            label="Main Navigation"
-            className="nav-tabs segmented-nav-rail"
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <Choice
-                  key={tab.id}
-                  id={`tab-${tab.id}`}
-                  value={tab.id}
-                  panelId={`panel-${tab.id}`}
-                  label={tab.shortLabel}
-                  aria-label={tab.label}
-                  icon={<Icon size={15} weight={isActive ? 'fill' : 'bold'} />}
-                  endContent={
-                    tab.badge ? (
-                      <span className={`tab-wire-tag font-mono ${tab.badgeType || ''}`}>
-                        {tab.badge}
-                      </span>
-                    ) : null
-                  }
-                  className={`nav-tab-btn ${isActive ? 'active' : ''}`}
-                />
-              );
-            })}
-          </ChoiceGroup>
-        </div>
-
-        {/* Tier 1 / Right Action: Manager Badge & Sync Switcher */}
-        <div className="nav-controls">
-          <button
-            className="live-manager-chip font-mono"
-            onClick={onOpenSyncModal}
-            title="Configure FPL Team ID & Mini-League Tracker"
-            aria-label="Manager Settings"
-          >
-            <span className="live-sync-dot" />
-            <User size={13} weight="bold" />
-            <span className="manager-chip-name">
-              {manager?.manager_name
-                ? `${manager.manager_name.split(' ')[0]} (#${manager.entry_id || '9500404'})`
-                : 'Sync Team'}
-            </span>
-            <Gear size={12} weight="bold" style={{ opacity: 0.6, marginLeft: '2px' }} />
-          </button>
-        </div>
+    <header className="masthead">
+      <div className="masthead-row">
+        <MastheadBrand />
+        <select aria-label="Select Gameweek" className="font-mono" value={selectedGw}
+          onChange={e => onSelectGw(Number(e.target.value))}>
+          {availableGameweeks.map(gw => <option key={gw} value={gw}>GW{gw}</option>)}
+        </select>
+        <ChoiceGroup role="tablist" label="Main navigation" value={activeTab} onChange={setActiveTab} className="desktop-links">
+          {Object.entries(tabs).map(([id, label]) =>
+            <Choice key={id} id={`tab-${id}`} value={id} panelId={`panel-${id}`} label={label} />)}
+        </ChoiceGroup>
+        <button type="button" className="team-settings" onClick={onOpenSyncModal}>
+          {manager ? 'Team settings' : 'Sync team'}
+        </button>
+        <button type="button" ref={menuButton} className="mobile-menu" popoverTarget="main-menu"
+          aria-expanded={menuOpen} aria-controls="main-menu" aria-label="Main menu"><List size={22} /></button>
+        <nav id="main-menu" popover="auto" aria-label="More destinations"
+          onToggle={e => {
+            const open = e.newState === 'open';
+            setMenuOpen(open);
+            if (open) e.currentTarget.querySelector('button').focus();
+          }}
+          onClickCapture={e => {
+            if (!e.target.closest('button')) return;
+            e.currentTarget.hidePopover();
+            menuButton.current.focus();
+          }}>
+          {mobileLink('vault', 'Historical archive')}
+          <button type="button" onClick={onOpenSyncModal}>Team settings</button>
+        </nav>
+      </div>
+      <nav className="mobile-links" aria-label="Main navigation">
+        {mobileLink('pitch')}{mobileLink('transfers', 'Plan')}
+        <button type="button" aria-current={inResearch ? 'location' : undefined} onClick={() => setActiveTab('fixtures')}>Research</button>
+        {mobileLink('rivals', 'League')}
+      </nav>
+      {inResearch && <nav className="mobile-links" aria-label="Research">{research.map(id => mobileLink(id))}</nav>}
+      <div className="squad-source">
+        <span>{manager ? `${manager.manager_name} #${manager.entry_id} · Squad GW${liveData.source_gameweek}` : 'Demo squad'} · {liveData.season} · {liveData.gameweek < latestGw ? 'Archive' : 'Planning'} GW{liveData.gameweek}</span>
+        <span className="font-mono">{Number.isFinite(updated)
+          ? `${now - updated > 172800000 ? 'Older snapshot · ' : ''}${manager ? 'Synced' : 'Checked'} ${new Date(updated).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST`
+          : 'Update time unavailable'}</span>
       </div>
     </header>
   );

@@ -31,6 +31,9 @@ export default function TelemetryPopover({
     <div className={groupClassName}>
       <button
           popoverTarget={id}
+          aria-controls={id}
+          aria-expanded={isOpen}
+          aria-haspopup="dialog"
           type="button"
           className={`${triggerClassName} ${isOpen ? 'active' : ''}`}
           title={triggerTitle || `Click to view ${triggerLabel}`}
@@ -38,9 +41,14 @@ export default function TelemetryPopover({
           {TriggerIcon && <TriggerIcon size={13} weight="bold" />}
           <span>{triggerLabel}</span>
         </button>
-      <div id={id} popover="auto" role="dialog" aria-label={typeof title === 'string' ? title : triggerLabel}
+      <div id={id} popover="auto" role="dialog" tabIndex={-1} aria-label={typeof title === 'string' ? title : triggerLabel}
         className={`telemetry-popup ${popoverClassName}`}
-        onToggle={event => setIsOpen(event.newState === 'open')}>
+        onToggle={event => {
+          const open = event.newState === 'open';
+          setIsOpen(open);
+          if (open) event.currentTarget.focus();
+        }}>
+        <button type="button" popoverTarget={id} popoverTargetAction="hide">Close</button>
         {popoverContent}
       </div>
     </div>

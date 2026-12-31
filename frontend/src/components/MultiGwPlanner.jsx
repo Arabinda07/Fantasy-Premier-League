@@ -1,366 +1,87 @@
 import React, { useState } from 'react';
-import { ChoiceGroup, Choice } from './Controls';
-import TelemetryPopover from './TelemetryPopover.jsx';
-import {
-  AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer
-} from 'recharts';
-import {
-  ArrowsLeftRight,
-  CalendarCheck,
-  ArrowUpRight,
-  ArrowDownRight,
-  CheckCircle,
-  ChartLine,
-  Scales
-} from '@phosphor-icons/react';
+import { Choice, ChoiceGroup, Loading } from './Controls';
+import { PlanSummary } from './TransferBreakdownModal';
+import { PLAN_COPY } from '../constants/copyTokens';
+import { currentLineup } from '../utils/lineup';
+import { hasWeekForecasts } from '../utils/transferPlan';
+import useDeadline from '../utils/useDeadline';
+
 const TransferWorkbench = React.lazy(() => import('./TransferWorkbench'));
 
-const DEFAULT_5GW_ROADMAP = [
-  { gw: 2, transfers_in: [], transfers_out: [], hits_taken: 0, net_xp: 64.72, bank: 0.0, ft_available: 1 },
-  { gw: 3, transfers_in: ['Canvot'], transfers_out: ['Ballard'], hits_taken: 0, net_xp: 62.16, bank: 0.0, ft_available: 2 },
-  { gw: 4, transfers_in: ['Rashford'], transfers_out: ['Mbeumo'], hits_taken: 0, net_xp: 54.47, bank: 1.6, ft_available: 0 },
-  { gw: 5, transfers_in: [], transfers_out: [], hits_taken: 0, net_xp: 63.35, bank: 0.0, ft_available: 2 },
-  { gw: 6, transfers_in: [], transfers_out: [], hits_taken: 0, net_xp: 62.65, bank: 0.0, ft_available: 1 }
-];
-
-export default function MultiGwPlanner({
-  roadmap = [],
-  squadPlayers = [],
-  allPlayers = [],
-  allPlayersData = [],
-  liveData,
-  onInspectPlayer,
-  onCompareChange,
-}) {
-  const activeRoadmap = (roadmap && roadmap.length > 0)
-    ? roadmap
-    : (liveData?.multi_horizon_roadmap && liveData.multi_horizon_roadmap.length > 0)
-      ? liveData.multi_horizon_roadmap
-      : (liveData?.multi_horizon_plan && liveData.multi_horizon_plan.length > 0)
-        ? liveData.multi_horizon_plan
-        : (liveData?.transfer_roadmap && liveData.transfer_roadmap.length > 0)
-          ? liveData.transfer_roadmap
-          : DEFAULT_5GW_ROADMAP;
-
-  const activeAllPlayers = (allPlayers && allPlayers.length > 0)
-    ? allPlayers
-    : (allPlayersData && allPlayersData.length > 0)
-      ? allPlayersData
-      : (liveData?.players || []);
-
-  const activeSquadPlayers = (squadPlayers && squadPlayers.length > 0)
-    ? squadPlayers
-    : (liveData?.starters || liveData?.bench)
-      ? [...(liveData?.starters || []), ...(liveData?.bench || [])]
-      : [];
-
-  const startGw = activeRoadmap[0]?.gw || 2;
-  const endGw = activeRoadmap[activeRoadmap.length - 1]?.gw || (startGw + Math.max(0, activeRoadmap.length - 1));
-
-  const [selectedIndex, setActiveGwIndex] = useState(0);
-  const [selectedTransferPair, setSelectedTransferPair] = useState(null);
-  const [viewMode, setViewMode] = useState('both'); // 'both' | 'roadmap' | 'workbench'
-  const [showChart, setShowChart] = useState(true);
-
-  const activeGwIndex = selectedIndex < activeRoadmap.length ? selectedIndex : 0;
-
-  // Compute multi-horizon totals & cumulative trajectory
-  const trajectoryData = React.useMemo(() => {
-    return activeRoadmap.reduce((acc, r, idx) => {
-      const weeklyXp = Number(r.net_xp || 0);
-      const prevTotal = idx > 0 ? acc[idx - 1].cumulativeXp : 0;
-      const cumulativeXp = Number((prevTotal + weeklyXp).toFixed(1));
-      acc.push({
-        gw: `GW${r.gw}`,
-        weeklyXp: Number(weeklyXp.toFixed(1)),
-        cumulativeXp,
-        bank: Number(r.bank || 0.0).toFixed(1),
-        hits: r.hits_taken || 0
-      });
-      return acc;
-    }, []);
-  }, [activeRoadmap]);
-
-  const totalHorizonXp = activeRoadmap.reduce((acc, r) => acc + (r.net_xp || 0), 0);
-  const totalHits = activeRoadmap.reduce((acc, r) => acc + (r.hits_taken || 0), 0);
-
+function WeeklyPoints({ roadmap }) {
+  const total = roadmap.every(row => Number.isFinite(row.net_xp))
+    ? roadmap.reduce((sum, row) => sum + row.net_xp, 0) : null;
+  const compare = roadmap.some(row => row.moves.length && row.gain != null);
   return (
-    <div className="view-fluid wire">
-      {/* Multi-Horizon Planner Control Deck */}
-      <div className="planner-control-deck" role="region" aria-label="Transfer Planner Workspace Controls">
-        <div className="planner-control-left">
-          <div className="planner-horizon-slug font-mono">
-            <CalendarCheck size={14} weight="bold" />
-            <span>GW{startGw}–GW{endGw} HORIZON</span>
-          </div>
+    <details className="plan-totals">
+      <summary>{roadmap.length}-week projection{total != null && <b className="font-mono"> {total.toFixed(1)} pts</b>}</summary>
+      <table className="roll-table">
+        <thead><tr><th>Week</th><th>After hits</th>{compare && <th>vs holding</th>}</tr></thead>
+        <tbody>{roadmap.map(row => <tr key={row.gw}>
+          <th className="font-mono">GW{row.gw}</th>
+          <td>{Number.isFinite(row.net_xp) ? row.net_xp.toFixed(1) : '—'}</td>
+          {compare && <td>{!row.moves.length ? 'Hold' : row.gain == null ? '—' :
+            (row.gain > 0 ? '+' : '') + row.gain.toFixed(1)}</td>}
+        </tr>)}</tbody>
+      </table>
+    </details>
+  );
+}
 
-          <ChoiceGroup
-            value={viewMode}
-            onChange={setViewMode}
-            label="Transfer Workspace Views"
-            className="wire-segments wire-options font-mono"
-          >
-            <Choice
-              value="roadmap"
-              label="5-Week Roadmap"
-              icon={<CalendarCheck size={13} weight="bold" />}
-              className="wire-segment font-mono"
-            />
-            <Choice
-              value="workbench"
-              label="Transfer Scout"
-              icon={<Scales size={13} weight="bold" />}
-              className="wire-segment font-mono"
-            />
-            <Choice
-              value="both"
-              label="Unified Canvas"
-              icon={<ArrowsLeftRight size={13} weight="bold" />}
-              className="wire-segment font-mono"
-            />
-          </ChoiceGroup>
-        </div>
+export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers, onInspectPlayer, onRetry, comparePlayer }) {
+  const [index, setIndex] = useState(0);
+  const { gameweek, synced, is_completed, participated, forecast_gameweek } = liveData;
+  const { starters, bench } = currentLineup(liveData);
+  const squadPlayers = [...starters, ...bench];
+  const [selection, setSelection] = useState(() => comparePlayer?.player_code &&
+    !squadPlayers.some(p => String(p.player_code) === String(comparePlayer.player_code))
+    ? { inCode: String(comparePlayer.player_code) } : null);
+  const closed = participated === false || !starters.length ? 'No squad' : is_completed ? 'Gameweek complete' : archive ? 'Archived gameweek'
+    : synced && forecast_gameweek !== gameweek ? 'Forecast unavailable' : null;
+  const { ready, passed, deadline } = useDeadline(liveData, !closed);
+  if (closed || (passed && synced)) return <div className="wire planner-view">
+    <h1>GW{gameweek} · {closed || 'Deadline passed'}</h1>
+    <p>{passed && deadline + ' · '}No transfer advice for this week.</p>
+  </div>;
+  if (!ready) return <Loading split label="Checking deadline…" />;
 
-        <div className="planner-control-right">
-          {/* 5-GW Target Projection */}
-          <div
-            className="planner-telemetry-chip font-mono"
-            title={`Projected ${totalHorizonXp.toFixed(1)} pts across ${activeRoadmap.length} gameweeks (~${(totalHorizonXp / Math.max(1, activeRoadmap.length)).toFixed(1)} pts/GW)`}
-          >
-            <span className="planner-chip-label">TARGET:</span>
-            <span className="planner-chip-val font-mono">{totalHorizonXp.toFixed(1)} pts</span>
-            <span className="planner-chip-meta font-mono">~{(totalHorizonXp / Math.max(1, activeRoadmap.length)).toFixed(1)}/GW</span>
-          </div>
-
-          {/* Point Hits Strategy */}
-          <div
-            className="planner-telemetry-chip font-mono"
-            title={totalHits === 0 ? 'Optimal: 0 transfer penalties planned' : `${totalHits} transfer hit planned (-${totalHits * 4} pts)`}
-          >
-            <span className="planner-chip-label">HITS:</span>
-            <span className="planner-chip-val font-mono">
-              {totalHits === 0 ? '0 Hits' : `-${totalHits * 4} pts`}
-            </span>
-          </div>
-
-          {/* Bank & Free Transfers */}
-          <div className="planner-telemetry-chip font-mono" title="Available in bank for upcoming transfers">
-            <span className="planner-chip-label">BANK:</span>
-            <span className="planner-chip-val font-mono">£{Number(activeRoadmap[activeGwIndex]?.bank || 0.0).toFixed(1)}m</span>
-            <span className="planner-chip-meta font-mono">{activeRoadmap[0]?.ft_available != null ? activeRoadmap[0].ft_available : 0} FT</span>
-          </div>
-
-          {/* On-Demand Planner Notes Popover */}
-          <TelemetryPopover
-            title="Multi-Horizon Transfer Strategy & Rules"
-            triggerTitle="Click to view transfer strategy notes"
-          >
-            <p><strong>Free Transfers:</strong> Accumulate up to 5 FTs. Rolling a transfer allows double-moves without taking a -4 point penalty.</p>
-            <p><strong>Point Hits:</strong> Each additional transfer beyond available FTs deducts 4 points from your gameweek score.</p>
-            <p><strong>Trajectory Chart:</strong> Plots expected cumulative points based on planned buy/sell tactical moves and fixture difficulty ratings.</p>
-          </TelemetryPopover>
-        </div>
+  const week = roadmap[index];
+  const gw = week?.gw ?? gameweek;
+  const canCompare = gw === gameweek && hasWeekForecasts(allPlayers, gw);
+  function compare(move, origin) {
+    setSelection(selection?.origin === origin ? null : { pair: { inName: move.in, outName: move.out }, origin });
+  }
+  return (
+    <div className="wire planner-view">
+      <h1 className="sr-only">GW{gw} transfer plan</h1>
+      <div className="plan-top">
+        {week && <ChoiceGroup className="plan-weeks" label="Plan week" value={index}
+          onChange={i => { setIndex(i); setSelection(null); }}>
+          {roadmap.map((row, i) => <Choice key={row.gw} value={i}
+            label={<span className="font-mono">GW{row.gw}</span>}
+            endContent={<span>{row.moves.length ? row.moves.length + (row.moves.length === 1 ? ' move' : ' moves') : 'Hold'}</span>} />)}
+        </ChoiceGroup>}
+        {deadline ? <p>{passed ? 'Demo replay · ' : ''}GW{gameweek} deadline{passed && ' passed'}<br />
+          <span className="font-mono">{deadline}</span></p>
+          : <a className="wire-link" href="https://fantasy.premierleague.com/my-team" target="_blank" rel="noopener noreferrer">Check deadline on FPL ↗</a>}
       </div>
-
-      {(viewMode === 'roadmap' || viewMode === 'both') && (
-        <>
-          {/* Cumulative Projected Points Trajectory Area Chart */}
-          <div className="data-table-container">
-            <div className="studio-table-controls">
-              <div className="controls-left">
-                <span className="controls-title" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <ChartLine size={14} weight="bold" />
-                  <span>Projected Points Growth ({activeRoadmap.length} Weeks)</span>
-                </span>
-                <span className="controls-count font-mono">Based on planned transfers &amp; fixture difficulty</span>
-              </div>
-              <div className="controls-right">
-                <button
-                  type="button"
-                  className="table-action-btn font-mono"
-                  onClick={() => setShowChart(prev => !prev)}
-                  title={showChart ? "Collapse trajectory chart" : "Expand trajectory chart"}
-                >
-                  {showChart ? 'Hide Chart' : 'Show Chart'}
-                </button>
-              </div>
-            </div>
-
-            {showChart && (
-              <div className="chart-canvas-container">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trajectoryData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="xpAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="var(--text-primary)" stopOpacity={0.08} />
-                        <stop offset="95%" stopColor="var(--text-primary)" stopOpacity={0.0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="gw"
-                      stroke="var(--text-muted)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={{ stroke: 'var(--border-subtle)' }}
-                      fontFamily="var(--font-mono)"
-                    />
-                    <YAxis
-                      stroke="var(--text-muted)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={{ stroke: 'var(--border-subtle)' }}
-                      domain={['auto', 'auto']}
-                      fontFamily="var(--font-mono)"
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: 'var(--bg-surface-1)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: '11px',
-                        fontFamily: 'var(--font-mono)',
-                        color: 'var(--text-primary)',
-                        boxShadow: 'var(--shadow-card)'
-                      }}
-                      formatter={(val, name) => [
-                        name === 'cumulativeXp' ? `${val} pts (Cumulative)` : `${val} pts (Gameweek)`,
-                        name === 'cumulativeXp' ? 'Total Haul' : 'Weekly Target'
-                      ]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="cumulativeXp"
-                      stroke="var(--text-secondary)"
-                      strokeWidth={1.5}
-                      fillOpacity={1}
-                      fill="url(#xpAreaGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-
-      {/* 5-Column Gameweek Strategic Horizon Stepper */}
-      <div className="multi-gw-matrix-grid">
-        {activeRoadmap.map((item, idx) => {
-          const isSelected = idx === activeGwIndex;
-          const hasTransfers = (item.transfers_in && item.transfers_in.length > 0);
-
-          return (
-            <div
-              key={item.gw}
-              className={`multi-gw-column-card ${isSelected ? 'active-horizon' : ''}`}
-              onClick={() => setActiveGwIndex(idx)}
-            >
-              {/* Gameweek Column Header */}
-              <div className="gw-column-header">
-                <div className="gw-header-left">
-                  <span className="gw-col-title font-mono">GW{item.gw}</span>
-                  {idx === 0 && <span className="gw-current-tag font-mono">[CURRENT]</span>}
-                </div>
-                <span className="gw-ft-badge font-mono" title={`${item.ft_available != null ? item.ft_available : (idx === 0 ? 0 : 1)} Free Transfers available`}>
-                  {item.ft_available != null ? item.ft_available : (idx === 0 ? 0 : 1)} FT
-                </span>
-              </div>
-
-              {/* Weekly Point Projection & Bank */}
-              <div className="gw-column-kpi">
-                <div className="gw-xp-group">
-                  <span className="gw-kpi-label font-mono">EXPECTED</span>
-                  <div className="gw-xp-val font-mono">
-                    {Number(item.net_xp || 0).toFixed(1)} <span className="xp-unit">xP</span>
-                  </div>
-                </div>
-                <div className="gw-bank-group font-mono">
-                  <span className="gw-kpi-label font-mono">BANK</span>
-                  <span className="gw-bank-val font-mono">£{Number(item.bank || 0.0).toFixed(1)}m</span>
-                </div>
-              </div>
-
-              {/* Planned Transfer Movements */}
-              <div className="gw-transfer-box">
-                <div className="box-title font-mono">
-                  <ArrowsLeftRight size={12} weight="bold" />
-                  <span>TACTICAL MOVES</span>
-                </div>
-
-                {hasTransfers ? (
-                  <div className="transfer-moves-list">
-                    {item.transfers_in.map((inPlayer, tIdx) => {
-                      const outPlayer = item.transfers_out?.[tIdx] || 'Target Out';
-                      return (
-                        <div
-                          key={tIdx}
-                          className="transfer-move-item interactive-move-item"
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveGwIndex(idx);
-                            setSelectedTransferPair({ inName: inPlayer, outName: outPlayer, timestamp: Date.now() });
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.stopPropagation();
-                              setActiveGwIndex(idx);
-                              setSelectedTransferPair({ inName: inPlayer, outName: outPlayer, timestamp: Date.now() });
-                            }
-                          }}
-                          title={`Load ${outPlayer} → ${inPlayer} into comparison workbench`}
-                        >
-                          <div className="move-line in font-mono">
-                            <ArrowUpRight size={12} weight="bold" />
-                            <span className="move-action">BUY:</span>
-                            <span className="move-player">{inPlayer}</span>
-                          </div>
-                          <div className="move-line out font-mono">
-                            <ArrowDownRight size={12} weight="bold" />
-                            <span className="move-action">SELL:</span>
-                            <span className="move-player">{outPlayer}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="no-transfers-label font-mono">
-                    <CheckCircle size={13} weight="bold" />
-                    <span>Roll Free Transfer (+1 FT)</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Free Transfers & Hits Status Footer */}
-              <div className="gw-footer-meta font-mono">
-                <span className="gw-meta-hits">
-                  Hits: {item.hits_taken ? `-${item.hits_taken * 4} pts` : '0 pts'}
-                </span>
-                <span className="gw-horizon-status font-mono">
-                  {isSelected ? '[ACTIVE]' : 'VIEW'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  )}
-
-  {(viewMode === 'workbench' || viewMode === 'both') && (
-    <div style={{ marginTop: viewMode === 'both' ? '32px' : '0' }}>
-      <TransferWorkbench
-        roadmap={activeRoadmap}
-        allPlayers={activeAllPlayers}
-        squadPlayers={activeSquadPlayers}
-        activeGwItem={activeRoadmap[activeGwIndex]}
-        activeGwIndex={activeGwIndex}
-        selectedTransferPair={selectedTransferPair}
-        onInspectPlayer={onInspectPlayer}
-        onCompareChange={onCompareChange}
-      />
+      {week ? <>
+        <PlanSummary week={week} synced={synced} onCompare={canCompare ? compare : null}
+          players={canCompare ? allPlayers : null} selection={selection} replay={passed} />
+        {roadmap.length > 1 && <WeeklyPoints roadmap={roadmap} />}
+        {!passed && week.moves.length > 0 && <p>{PLAN_COPY.verify}</p>}
+      </> : <div>
+        <p role="status">{PLAN_COPY.unavailable} There’s no recommendation to move or hold.</p>
+        <button type="button" className="wire-link" onClick={onRetry}>Retry</button>
+      </div>}
+      {canCompare ? (
+        <section className="plan-comparison" aria-label="Compare players">
+          <React.Suspense fallback={<Loading label="Loading players…" />}>
+            <TransferWorkbench allPlayers={allPlayers} squadPlayers={squadPlayers} comparePlayer={comparePlayer}
+              selection={selection} onInspectPlayer={onInspectPlayer} onSelect={setSelection} />
+          </React.Suspense>
+        </section>
+      ) : <p role="status">Player forecasts unavailable for GW{gw}.</p>}
     </div>
-  )}
-</div>
-);
+  );
 }

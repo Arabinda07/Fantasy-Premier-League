@@ -1,505 +1,102 @@
 import '../styles/rivals.css';
-import React, { useState, useMemo } from 'react';
-import { ChoiceGroup, Choice } from './Controls';
-import TelemetryPopover from './TelemetryPopover.jsx';
-import { formatFplPrice } from '../constants/copyTokens';
-import {
-  UsersThree,
-  ShieldCheck,
-  ShieldWarning,
-  Crown,
-  Gauge
-} from '@phosphor-icons/react';
+import { useRef, useState } from 'react';
+import { currentLineup } from '../utils/lineup';
+import { linkedPlayer } from '../utils/playerComparison';
 
-const DEFAULT_RIVALS = [
-  {
-    entry_id: 1198015,
-    manager_name: "Souptik Som",
-    team_name: "The Corner Kings",
-    overall_rank: 1,
-    overall_points: 95,
-    captain_name: "Ødegaard",
-    differentials: ["Palmer", "Wirtz", "Gvardiol", "Tzolis", "João Pedro"],
-    shared_players: ["Szoboszlai", "Calafiori", "Haaland"],
-    threat_level: "HIGH",
-    overlap_pct: 20.0
-  },
-  {
-    entry_id: 1670132,
-    manager_name: "Ishaan Agarwal",
-    team_name: "Young Guns",
-    overall_rank: 2,
-    overall_points: 87,
-    captain_name: "Haaland",
-    differentials: ["Palmer", "Ødegaard", "Gvardiol", "Semenyo", "Maguire"],
-    shared_players: ["Haaland", "Szoboszlai", "Ballard"],
-    threat_level: "HIGH",
-    overlap_pct: 20.0
-  },
-  {
-    entry_id: 3400909,
-    manager_name: "SOUMYADEEP MITRA",
-    team_name: "Invincible04",
-    overall_rank: 3,
-    overall_points: 84,
-    captain_name: "João Pedro",
-    differentials: ["Palmer", "Virgil", "Wirtz", "Gvardiol", "Semenyo"],
-    shared_players: ["Raya", "Calafiori"],
-    threat_level: "HIGH",
-    overlap_pct: 13.3
-  },
-  {
-    entry_id: 2721839,
-    manager_name: "Pratik Dutta",
-    team_name: "Its not done yet",
-    overall_rank: 4,
-    overall_points: 78,
-    captain_name: "Haaland",
-    differentials: ["Tzolis", "Ndiaye", "Maguire", "Ajer"],
-    shared_players: ["Raya", "Calafiori", "B.Fernandes", "Szoboszlai", "Haaland"],
-    threat_level: "MEDIUM",
-    overlap_pct: 33.3
-  },
-  {
-    entry_id: 633687,
-    manager_name: "Nikhil Sudheer",
-    team_name: "BluxXI",
-    overall_rank: 5,
-    overall_points: 76,
-    captain_name: "B.Fernandes",
-    differentials: ["Palmer", "Wirtz", "Gvardiol", "Mosquera"],
-    shared_players: ["Raya", "Calafiori", "B.Fernandes", "Mbeumo"],
-    threat_level: "MEDIUM",
-    overlap_pct: 26.7
-  }
-];
+const rank = r => r?.rank > 0 ? '#' + r.rank : '—';
 
-export default function RivalThreatMatrix({
-  managerProfile,
-  starters = [],
-  _bench = [],
-  allPlayers = [],
-  allPlayersData = [],
-  liveData,
-  onInspectPlayer
-}) {
-  const profile = managerProfile || liveData?.manager_profile || liveData?.manager;
-  const rivals = (profile?.rivals && profile.rivals.length > 0)
-    ? profile.rivals
-    : (liveData?.rival_radar?.competitors && liveData.rival_radar.competitors.length > 0)
-      ? liveData.rival_radar.competitors
-      : DEFAULT_RIVALS;
-
-  const activeStarters = (starters && starters.length > 0)
-    ? starters
-    : (liveData?.starters || []);
-
-  const activeAllPlayers = (allPlayers && allPlayers.length > 0)
-    ? allPlayers
-    : (allPlayersData && allPlayersData.length > 0)
-      ? allPlayersData
-      : (liveData?.players || []);
-
-  const [selectedRivalId, setSelectedRivalId] = useState(rivals[0]?.entry_id || 1198015);
-  const [h2hView, setH2hView] = useState('split'); // 'split' | 'yours' | 'danger'
-
-  const selectedRival = rivals.find(r => r.entry_id === selectedRivalId) || rivals[0];
-
-  const leagueName = profile?.league_name || liveData?.league_name || 'Arsenal Bengal FPL 2026-27';
-  const leagueId = profile?.league_id || liveData?.league_id || '1305495';
-  const myCaptain = activeStarters.find(p => p.is_captain)?.web_name || 'Haaland';
-
-  const handleInspect = (playerName, fallback = {}) => {
-    if (!onInspectPlayer) return;
-    const clean = (playerName || '').toLowerCase().trim();
-    const matched = activeAllPlayers?.find(
-      p => (p.web_name || '').toLowerCase() === clean ||
-           (p.name || '').toLowerCase() === clean ||
-           (p.second_name || '').toLowerCase() === clean
-    );
-    if (matched) {
-      onInspectPlayer(matched);
-    } else {
-      onInspectPlayer({
-        web_name: playerName,
-        team: fallback.team || 'PL',
-        position: fallback.pos || 'MID',
-        cost: fallback.cost || 6.0,
-        expected_points: fallback.xp || 4.5
-      });
-    }
-  };
-
-  // Compute dynamic KPI metrics across all rivals
-  const { captainBackingPct, captainBackingCount, topThreatPlayer, threatFrequency, userDiffNames } = useMemo(() => {
-    let captCount = 0;
-    const threatCounts = {};
-
-    rivals.forEach(r => {
-      const rCap = (r.captain_name || '').trim().toLowerCase();
-      if (rCap && rCap === myCaptain.toLowerCase()) {
-        captCount++;
-      }
-
-      const diffList = r.differentials || [];
-      diffList.forEach(pName => {
-        threatCounts[pName] = (threatCounts[pName] || 0) + 1;
-      });
-    });
-
-    const captPct = Math.round((captCount / Math.max(1, rivals.length)) * 100);
-
-    // Find highest frequency rival threat
-    let topThreat = 'Palmer';
-    let maxFreq = 0;
-    Object.entries(threatCounts).forEach(([name, count]) => {
-      if (count > maxFreq) {
-        maxFreq = count;
-        topThreat = name;
-      }
-    });
-
-    // Extract user unique differentials from selected rival or starters
-    const diffs = selectedRival?.user_differentials || [
-      'White', 'B.Fernandes', 'Tavernier', 'Mbeumo', 'Stach', 'Calvert-Lewin'
-    ];
-
-    return {
-      captainBackingPct: captPct,
-      captainBackingCount: captCount,
-      topThreatPlayer: topThreat,
-      threatFrequency: maxFreq || 3,
-      userDiffNames: diffs
-    };
-  }, [rivals, myCaptain, selectedRival]);
-
-  // Compute swing potential for selected rival
-  const userDiffCards = selectedRival?.user_differential_cards || [
-    { name: 'B.Fernandes', pos: 'MID', cost: 8.5, xp: 6.2, team: 'MUN' },
-    { name: 'Mbeumo', pos: 'MID', cost: 7.0, xp: 5.8, team: 'BRE' },
-    { name: 'Tavernier', pos: 'MID', cost: 5.5, xp: 5.4, team: 'BOU' },
-    { name: 'White', pos: 'DEF', cost: 6.5, xp: 4.8, team: 'ARS' },
-    { name: 'Stach', pos: 'MID', cost: 5.5, xp: 4.6, team: 'LEE' },
-  ];
-
-  const rivalDiffCards = selectedRival?.rival_differential_cards || (
-    (selectedRival?.differentials || ['Palmer', 'Wirtz', 'Gvardiol', 'Tzolis']).map(name => ({
-      name,
-      pos: 'MID',
-      cost: 7.5,
-      xp: 5.2,
-      team: 'PL'
-    }))
-  );
-
-  const yourUpside = selectedRival?.your_upside || Number(userDiffCards.reduce((acc, p) => acc + (Number(p.xp) || 4.5), 0).toFixed(1));
-  const rivalUpside = selectedRival?.rival_upside || Number(rivalDiffCards.reduce((acc, p) => acc + (Number(p.xp) || 4.5), 0).toFixed(1));
-  const netDelta = selectedRival?.net_delta !== undefined
-    ? selectedRival.net_delta
-    : Number((yourUpside - rivalUpside).toFixed(1));
-
-  return (
-    <div className="view-fluid wire">
-      {/* Mini-League Tactical Telemetry Deck */}
-      <div className="rivals-telemetry-deck" role="region" aria-label="Mini-League Tactical Telemetry">
-        <div className="rivals-telemetry-left">
-          <div className="rivals-league-badge">
-            <UsersThree size={14} weight="bold" />
-            <span className="rivals-league-name">{leagueName}</span>
-          </div>
-          <span className="wire-slug font-mono">ID #{leagueId}</span>
-          <span className="wire-slug font-mono">{rivals.length} RIVALS TRACKED</span>
-        </div>
-
-        <div className="rivals-telemetry-right">
-          {/* Captain Consensus Chip */}
-          <div
-            className="wire-telemetry-chip font-mono"
-            title={`${captainBackingPct}% of rivals in your league (${captainBackingCount}/${rivals.length}) picked ${myCaptain}`}
-          >
-            <Crown size={13} weight="bold" className="telemetry-chip-icon" />
-            <span className="telemetry-chip-label">CAPTAIN:</span>
-            <span className="telemetry-chip-val">{myCaptain}</span>
-            <span className="telemetry-chip-sub">({captainBackingPct}%)</span>
-          </div>
-
-          {/* Differential Edge Chip */}
-          <div
-            className="wire-telemetry-chip font-mono"
-            title={`${userDiffNames.length} unique differentials generating +${yourUpside.toFixed(1)} xP potential`}
-          >
-            <ShieldCheck size={13} weight="bold" className="telemetry-chip-icon" />
-            <span className="telemetry-chip-label">DIFFS:</span>
-            <span className="telemetry-chip-val">{userDiffNames.length} Unique</span>
-            <span className="telemetry-chip-sub">(+{yourUpside.toFixed(1)} xP)</span>
-          </div>
-
-          {/* Danger Threat Chip */}
-          <div
-            className="wire-telemetry-chip font-mono"
-            title={`Biggest threat to your rank: ${topThreatPlayer} owned by ${threatFrequency} of ${rivals.length} rivals`}
-          >
-            <ShieldWarning size={13} weight="bold" className="telemetry-chip-icon" />
-            <span className="telemetry-chip-label">DANGER:</span>
-            <span className="telemetry-chip-val">{topThreatPlayer}</span>
-            <span className="telemetry-chip-sub">({threatFrequency}/{rivals.length})</span>
-          </div>
-
-          {/* On-Demand Tactical Notes Popover */}
-          <TelemetryPopover
-            title="Tactical Duel Telemetry & Swing Analysis"
-            triggerTitle="Click to view tactical telemetry notes"
-          >
-            <p><strong>Differential Edge:</strong> Starting XI players unique to your squad vs this rival. Net delta reflects projected point swing.</p>
-            <p><strong>Danger Pick:</strong> The highest-frequency player owned across mini-league competitors that is absent from your squad.</p>
-          </TelemetryPopover>
-        </div>
-      </div>
-
-      {/* Main Competitor Table & Breakdown Grid */}
-      <div className="rivals-grid">
-        {/* Table Panel */}
-        <div className="data-table-container">
-          <div className="studio-table-controls">
-            <div className="controls-left">
-              <span className="controls-title">Mini-League Standings</span>
-              <span className="controls-count font-mono">{rivals.length} Rivals Tracked</span>
-            </div>
-          </div>
-
-          <div className="table-mobile-hint font-mono">
-            <span>Swipe table to view squad overlap &amp; compare rivals →</span>
-          </div>
-
-          <div className="table-scroll-wrapper rivals-scroll-wrapper">
-            <table className="data-table rivals-table">
-              <thead>
-                <tr>
-                  <th scope="col" className="col-rank">Rank</th>
-                  <th scope="col" className="col-manager">Manager &amp; Team</th>
-                  <th scope="col" className="col-points">Points</th>
-                  <th scope="col" className="col-captain">Captain</th>
-                  <th scope="col" className="col-overlap">Squad Overlap</th>
-                  <th scope="col" className="col-threat">Threat</th>
-                  <th scope="col" className="col-action">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rivals.map((r, idx) => {
-                  const isSelected = selectedRival?.entry_id === r.entry_id;
-                  const overlapCount = r.shared_players?.length || r.overlap_count || 3;
-                  const overlapPctVal = r.overlap_pct !== undefined
-                    ? (r.overlap_pct > 1 ? Math.round(r.overlap_pct) : Math.round(r.overlap_pct * 100))
-                    : Math.round((overlapCount / 15) * 100);
-
-                  return (
-                    <tr
-                      key={r.entry_id || idx}
-                      className={isSelected ? 'selected-row' : ''}
-                      onClick={() => setSelectedRivalId(r.entry_id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedRivalId(r.entry_id);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Rival ${r.manager_name}, ${r.team_name}, Rank ${r.overall_rank || idx + 1}. Click to compare.`}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <th scope="row" className="font-mono col-rank" style={{ fontWeight: 700, textAlign: 'left' }}>#{r.overall_rank || r.rank || (idx + 1)}</th>
-                      <td className="col-manager">
-                        <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{r.manager_name}</div>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{r.team_name}</div>
-                      </td>
-                      <td className="font-mono col-points" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {r.overall_points || r.total_points || 70}
-                      </td>
-                      <td className="col-captain">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <span style={{ fontWeight: 600 }}>{r.captain_name || 'Haaland'}</span>
-                          <Crown size={12} weight="bold" />
-                        </div>
-                      </td>
-                      <td className="font-mono col-overlap">{overlapCount}/15 shared ({overlapPctVal}%)</td>
-                      <td className="col-threat font-mono">
-                        <span className="rival-threat-tag font-mono">[{r.threat_level || 'MEDIUM'}]</span>
-                      </td>
-                      <td className="col-action">
-                        <button
-                          type="button"
-                          className="table-action-btn font-mono"
-                          aria-label={isSelected ? `Currently comparing with ${r.manager_name}` : `Compare squad with ${r.manager_name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedRivalId(r.entry_id);
-                          }}
-                        >
-                          {isSelected ? 'Active' : 'COMPARE'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Selected Rival Detail & Differential Matrix */}
-        {selectedRival && (
-          <div className="h2h-comparison-panel">
-            <div className="panel-header">
-              <div className="panel-title-group">
-                <span className="panel-title">Head-to-Head Tactical Duel</span>
-                <span className="panel-subtitle">Differential edge analysis &amp; swing risk</span>
-              </div>
-              <span className="wire-slug font-mono">vs {selectedRival.manager_name}</span>
-            </div>
-
-            {/* Swing Risk Range Gauge */}
-            <div className="h2h-swing-container">
-              <div className="h2h-swing-header">
-                <span className="h2h-swing-title">
-                  <Gauge size={14} weight="bold" />
-                  <span>Projected Matchup Swing</span>
-                </span>
-                <span className="h2h-swing-val font-mono">
-                  {netDelta >= 0 ? `+${netDelta.toFixed(1)} pts projected lead` : `${netDelta.toFixed(1)} pts projected deficit`}
-                </span>
-              </div>
-              <div className="h2h-swing-track">
-                <div
-                  className="h2h-swing-fill"
-                  style={{
-                    transform: `translateX(${netDelta >= 0 ? 50 : Math.max(5, 50 + netDelta * 2.0)}%) scaleX(${Math.min(48, Math.abs(netDelta) * 2.0) / 100})`,
-                    background: netDelta >= 0 ? 'var(--accent-emerald)' : 'var(--accent-crimson)'
-                  }}
-                />
-                <div className="h2h-swing-center-mark" />
-              </div>
-              <div className="h2h-swing-labels font-mono">
-                <span>Rival Threats (+{rivalUpside.toFixed(1)})</span>
-                <span>Even (0)</span>
-                <span>Your Differentials (+{yourUpside.toFixed(1)})</span>
-              </div>
-            </div>
-
-            {/* View Mode Switcher */}
-            <ChoiceGroup
-              value={h2hView}
-              onChange={setH2hView}
-              label="Head-to-Head Views"
-              className="wire-segments wire-options font-mono"
-            >
-              <Choice
-                value="split"
-                label="Split View"
-                className="wire-segment font-mono"
-              />
-              <Choice
-                value="yours"
-                label={`Your Differentials (${userDiffCards.length})`}
-                className="wire-segment font-mono"
-              />
-              <Choice
-                value="danger"
-                label={`Danger Players (${rivalDiffCards.length})`}
-                className="wire-segment font-mono"
-              />
-            </ChoiceGroup>
-
-            {/* Content Container (Split or Single Column) */}
-            <div className={`h2h-diff-layout ${h2hView}`}>
-              {/* Your Unique Differentials */}
-              {(h2hView === 'split' || h2hView === 'yours') && (
-                <div className="h2h-diff-col">
-                  <div className="h2h-col-header">
-                    <div className="h2h-col-title">
-                      <ShieldCheck size={14} weight="bold" />
-                      <span>Your Differentials ({userDiffCards.length})</span>
-                    </div>
-                    <span className="h2h-upside-readout font-mono">+{yourUpside.toFixed(1)} xP</span>
-                  </div>
-                  <div className="h2h-cards-scroll">
-                    {userDiffCards.map(p => (
-                      <div
-                        key={p.name}
-                        className="h2h-compact-row"
-                        onClick={() => handleInspect(p.name, p)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleInspect(p.name, p);
-                          }
-                        }}
-                        style={{ cursor: 'pointer' }}
-                        title={`Click to view ${p.name} scouting report`}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <div className="h2h-player-meta">
-                          <span className="wire-pos-tag font-mono">[{p.pos || 'MID'}]</span>
-                          <span className="h2h-player-name">{p.name}</span>
-                          {p.team && <span className="h2h-team-tag font-mono">{p.team}</span>}
-                        </div>
-                        <div className="h2h-player-stats font-mono">
-                          <span className="h2h-cost">£{formatFplPrice(p.cost)}m</span>
-                          <span className="h2h-xp font-mono">+{Number(p.xp || 4.5).toFixed(1)} xP</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Rival's Danger Men */}
-              {(h2hView === 'split' || h2hView === 'danger') && (
-                <div className="h2h-diff-col">
-                  <div className="h2h-col-header">
-                    <div className="h2h-col-title">
-                      <ShieldWarning size={14} weight="bold" />
-                      <span>Danger Players ({rivalDiffCards.length})</span>
-                    </div>
-                    <span className="h2h-upside-readout font-mono">+{rivalUpside.toFixed(1)} xP</span>
-                  </div>
-                  <div className="h2h-cards-scroll">
-                    {rivalDiffCards.map(p => (
-                      <div
-                        key={p.name}
-                        className="h2h-compact-row"
-                        onClick={() => handleInspect(p.name, p)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleInspect(p.name, p);
-                          }
-                        }}
-                        style={{ cursor: 'pointer' }}
-                        title={`Click to view ${p.name} scouting report`}
-                        role="button"
-                        tabIndex={0}
-                      >
-                        <div className="h2h-player-meta">
-                          <span className="wire-pos-tag font-mono">[{p.pos || 'MID'}]</span>
-                          <span className="h2h-player-name">{p.name}</span>
-                          {p.team && <span className="h2h-team-tag font-mono">{p.team}</span>}
-                        </div>
-                        <div className="h2h-player-stats font-mono">
-                          <span className="h2h-cost">£{formatFplPrice(p.cost)}m</span>
-                          <span className="h2h-xp font-mono">+{Number(p.xp || 4.5).toFixed(1)} xP</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+function gap(total, rival) {
+  if (!Number.isFinite(total) || !Number.isFinite(rival.points)) return 'Gap unavailable';
+  const diff = total - rival.points;
+  if (!diff) return 'Level on points';
+  return Math.abs(diff) + (Math.abs(diff) === 1 ? ' pt ' : ' pts ') + (diff < 0 ? 'behind' : 'ahead');
 }
 
+export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspectPlayer, onConnect, onRetry }) {
+  const profile = liveData.manager_profile ?? liveData.manager;
+  const tracked = profile?.rivals?.length ? profile.rivals : liveData.rival_radar?.competitors ?? [];
+  const rows = liveData.league_standings?.standings?.results ?? [];
+  const me = rows.find(r => r.entry === profile?.entry_id);
+  const useStandings = liveData.league_standings || liveData.synced;
+  const total = useStandings ? me?.total : profile?.overall_points;
+  const rivals = tracked.map(rival => {
+    const row = rows.find(r => r.entry === rival.entry_id);
+    return { ...rival, rank: useStandings ? row?.rank : rival.rank, points: useStandings ? row?.total : rival.total_points ?? rival.overall_points };
+  });
+  const [selectedId, select] = useState(null);
+  const heading = useRef(null);
+  const league = profile?.league_name || liveData.league_name || 'Mini-league';
+  if (!rivals.length) return <div className="wire league">
+    <h1>{league}</h1>
+    {me?.rank > 0 && <strong className="font-mono">{rank(me)}</strong>}
+    <p role="status">{profile?.league_id ? 'No rival squads available. Check your league ID.' : 'Add a league ID to compare squads.'}</p>
+    {profile?.league_id && onRetry && <button type="button" onClick={onRetry} className="wire-link">Retry</button>}
+    <button type="button" onClick={onConnect} className="wire-link">Team settings</button>
+  </div>;
+
+  const above = me?.rank > 1 && rivals.find(r => r.rank === me.rank - 1);
+  const closest = rivals.filter(r => Number.isFinite(r.points) && Number.isFinite(total))
+    .sort((a, b) => Math.abs(a.points - total) - Math.abs(b.points - total))[0];
+  const priority = above || closest || rivals[0];
+  const rival = rivals.find(r => r.entry_id === selectedId) ?? priority;
+  const captain = currentLineup(liveData).starters.find(p => p.is_captain)?.web_name;
+  const { user_differential_cards: yours, rival_differential_cards: theirs, net_delta: swing } = rival;
+  const comparable = Array.isArray(yours) && Array.isArray(theirs) && Number.isFinite(swing);
+  const rowCount = comparable ? 3 + Math.max(1, yours.length, theirs.length) : 2;
+  const sides = [
+    ['You', captain, yours, rival.your_upside],
+    [rival.manager_name, rival.captain_name, theirs, rival.rival_upside],
+  ];
+
+  return <div className="wire league">
+    <header>
+      <p>{league} · {me?.rank > 0 ? <>Your rank <b className="font-mono">{rank(me)}</b></> : 'Rank unavailable'}</p>
+      <h1>{me?.rank === 1 ? 'Leading the league' : <span className="font-mono">{gap(total, priority)}</span>}</h1>
+      <p>{above ? 'One place above' : closest ? 'Closest tracked rival' : 'Tracked rival'} · {priority.manager_name}
+        {me?.rank === 1 && <> · <span className="font-mono">{gap(total, priority)}</span></>}</p>
+    </header>
+
+    <section aria-labelledby="duel-title">
+      <h2 tabIndex={-1} ref={heading} id="duel-title">You vs {rival.manager_name}</h2>
+      {rival !== priority && <p className="font-mono">{gap(total, rival)}</p>}
+      {comparable ? <p><strong className="font-mono">{swing > 0 ? '+' : ''}{swing.toFixed(1)} pts</strong> projected swing for you<br />
+        Unique picks include the bench. No captain bonus or starting XI forecast.</p>
+        : <p role="status">Squad projections unavailable for this rival.</p>}
+      <div className="duel" style={{ gridTemplateRows: `repeat(${rowCount}, auto)` }}>
+        {sides.map(([name, cap, picks, sum], side) => <div key={side}>
+          <h3>{name}</h3>
+          <p>Captain <b>{cap || 'unknown'}</b></p>
+          {comparable && <>
+            <p>Unique picks {Number.isFinite(sum) && <span className="font-mono">{sum.toFixed(1)} pts</span>}</p>
+            {!picks.length && <p>All picks shared</p>}
+            {[...picks].sort((a, b) => b.xp - a.xp).map((p, i) => {
+              const player = linkedPlayer(allPlayers, p.name);
+              return <button key={i} type="button" onClick={() => onInspectPlayer(player ?? {
+                web_name: p.name, position: p.pos, team: p.team, cost: p.cost, expected_points: p.xp,
+              })}>
+                <span>{p.name}<small>{p.team} · {p.pos}</small></span>
+                <span className="font-mono">{Number.isFinite(p.xp) ? p.xp.toFixed(1) : '—'}</span>
+              </button>;
+            })}
+          </>}
+        </div>)}
+      </div>
+    </section>
+
+    <section className="league-table">
+      <h2>Standings</h2>
+      {useStandings && !me && <>
+        <p role="status">{rows.length ? 'Your standings row is unavailable.' : 'Standings unavailable.'}</p>
+        {onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>}
+      </>}
+      <p>Tracked rivals · Select a manager to compare</p>
+      {Number.isFinite(total) && <div><span className="font-mono">{rank(me)}</span><b>You</b><b className="font-mono">{total} pts</b></div>}
+      {rivals.map(r => <button key={r.entry_id} type="button" aria-pressed={r === rival}
+        onClick={() => { select(r.entry_id); heading.current.focus(); heading.current.scrollIntoView({ block: 'start' }); }}>
+        <span className="font-mono">{rank(r)}</span>
+        <span>{r.manager_name}<small>{r.team_name}</small></span>
+        <span className="font-mono">{r.points ?? '—'} pts</span>
+      </button>)}
+    </section>
+  </div>;
+}

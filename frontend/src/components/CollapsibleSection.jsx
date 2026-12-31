@@ -12,11 +12,12 @@ export default function CollapsibleSection({
   children
 }) {
   const [expanded, setExpanded] = React.useState(defaultOpen);
+  const contentId = React.useId();
   const open = controlledIsOpen ?? expanded;
   return (
     <div className={`nike-collapsible-section ${className}`}>
       <div className="nike-collapsible-header-row">
-        <button type="button" className="nike-collapsible-header" aria-expanded={open}
+        <button type="button" className="nike-collapsible-header" aria-expanded={open} aria-controls={contentId}
           onClick={() => { setExpanded(!open); onToggle?.(!open); }}>
           <span aria-hidden="true">{open ? '▾' : '▸'}</span>
           <span className="nike-collapsible-title-wrap">
@@ -33,7 +34,7 @@ export default function CollapsibleSection({
         </button>
         {headerAction}
       </div>
-      <div hidden={!open} className="nike-collapsible-inner">{children}</div>
+      <div id={contentId} hidden={!open} className="nike-collapsible-inner">{children}</div>
     </div>
   );
 }

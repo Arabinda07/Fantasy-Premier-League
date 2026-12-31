@@ -100,7 +100,7 @@ await assert.rejects(optimize({ id: 6 }, AbortSignal.abort()), { name: 'AbortErr
 assert.strictEqual(workers.length, count, 'A cancelled request must not start a worker');
 console.log('  ✅ Optimizer client cancels, ignores stale replies and cleans up.');
 
-// Worker: a failed player fetch is reported, then the same worker recovers.
+// Worker: missing forecasts are reported, then the shared player snapshot works.
 const players = JSON.parse(fs.readFileSync(new URL('../../public/data/players_full.json', import.meta.url)));
 const replies = [];
 globalThis.self = { postMessage: message => replies.push(message) };
@@ -113,12 +113,11 @@ const data = {
   strategy: 'pure_xp',
   fixtures: [],
 };
-respond = failures.missing;
 await self.onmessage({ data });
 assert.deepStrictEqual(Object.keys(replies[0]), ['id', 'error']);
-respond = () => json(players);
-await self.onmessage({ data });
+await self.onmessage({ data: { ...data, players } });
 assert.strictEqual(replies[1].id, 7);
 assert.strictEqual(replies[1].error, undefined);
 assert.strictEqual(replies[1].payload.starters.length, 11);
-console.log('  ✅ Worker reports a failed fetch and recovers.');
+assert.deepStrictEqual(calls, [], 'The worker must not fetch a second player snapshot');
+console.log('  ✅ Worker uses the shared player snapshot and recovers.');

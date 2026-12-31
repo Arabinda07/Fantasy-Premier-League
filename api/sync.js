@@ -18,7 +18,7 @@ const DEFAULT_HEADERS = {
 /**
  * Robust fetch with timeout and status handling
  */
-async function fetchFpl(url, timeoutMs = 8000) {
+export async function fetchFpl(url, timeoutMs = 8000) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -190,26 +190,15 @@ export default async function handler(req, res) {
         try {
           return await fetchFpl(`${FPL_BASE_URL}/entry/${entryId}/event/${targetGw}/picks/`);
         } catch (err) {
-          // If target GW is upcoming/future (targetGw >= currentEvent) and picks not yet published,
-          // fall back to previous GW picks so the manager can plan future moves:
-          if (err.code === 'NOT_FOUND' && targetGw > 1 && targetGw >= currentEvent) {
-            try {
-              return await fetchFpl(`${FPL_BASE_URL}/entry/${entryId}/event/${targetGw - 1}/picks/`);
-            } catch (fallbackErr) {
-              return { picks: [], entry_history: null, active_chip: null };
-            }
+          if (err.code !== 'NOT_FOUND') throw err;
+          if (targetGw > 1 && targetGw >= currentEvent) {
+            const previous = await fetchFpl(`${FPL_BASE_URL}/entry/${entryId}/event/${targetGw - 1}/picks/`);
+            return { ...previous, sourceGw: targetGw - 1 };
           }
-          // For past gameweeks (targetGw < currentEvent) where manager didn't participate, return empty picks faithfully
-          return { picks: [], entry_history: null, active_chip: null };
+          return { picks: [] };
         }
       })(),
-      transfers: (async () => {
-        try {
-          return await fetchFpl(`${FPL_BASE_URL}/entry/${entryId}/transfers/`);
-        } catch {
-          return [];
-        }
-      })(),
+      transfers: fetchFpl(`${FPL_BASE_URL}/entry/${entryId}/transfers/`),
       league: (async () => {
         if (!leagueId) return null;
         try {
@@ -224,7 +213,10 @@ export default async function handler(req, res) {
     const [picksData, transfersData, leagueData] = results;
 
     // 5. Calculate Free Transfers
-    const freeTransfers = calculateFreeTransfers(transfersData, targetGw);
+    const sourceGw = picksData.entry_history?.event ?? picksData.sourceGw ?? targetGw;
+    if (!Array.isArray(transfersData)) throw new Error('Invalid transfer history');
+    const used = transfersData.filter(t => t.event === targetGw).length;
+    const freeTransfers = Math.max(0, calculateFreeTransfers(transfersData, targetGw) - used);
 
     // 6. Enrich Rivals if league data is present
     let enrichedRivals = [];
@@ -232,18 +224,13 @@ export default async function handler(req, res) {
 
     if (leagueData && leagueData.standings && Array.isArray(leagueData.standings.results)) {
       leagueName = leagueData.league ? leagueData.league.name : `Mini-League #${leagueId}`;
-      const topResults = leagueData.standings.results
-        .filter((r) => r.entry !== entryId)
-        .slice(0, 5);
-
-      // Fetch picks for top rivals concurrently
-      const rivalPicksPromises = topResults.map(async (r) => {
+      const results = leagueData.standings.results;
+      const index = results.findIndex(r => r.entry === entryId);
+      const start = Math.max(0, Math.min(index - 3, results.length - 6));
+      const nearby = results.filter(r => r.entry !== entryId).slice(start, start + 5);
+      const rivalPicksPromises = nearby.map(async (r) => {
         try {
-          let rivalPicks = await fetchFpl(`${FPL_BASE_URL}/entry/${r.entry}/event/${targetGw}/picks/`);
-          if ((!rivalPicks || !rivalPicks.picks || rivalPicks.picks.length === 0) && targetGw > 1) {
-            rivalPicks = await fetchFpl(`${FPL_BASE_URL}/entry/${r.entry}/event/${targetGw - 1}/picks/`);
-          }
-
+          const rivalPicks = await fetchFpl(`${FPL_BASE_URL}/entry/${r.entry}/event/${sourceGw}/picks/`);
           const picksList = rivalPicks?.picks || [];
           const captPick = picksList.find((p) => p.is_captain);
 
@@ -277,26 +264,31 @@ export default async function handler(req, res) {
     }
 
     // 7. Format Consolidated Response
-    const rawPicks = picksData?.picks || [];
+    // A previous Free Hit squad is temporary and cannot anchor the next plan.
+    const temporary = sourceGw !== targetGw && picksData.active_chip === 'freehit';
+    const rawPicks = temporary ? [] : picksData?.picks || [];
     const entryHist = picksData?.entry_history || {};
 
-    const bank = (entryHist.bank != null ? entryHist.bank : (summary.last_deadline_bank || 0)) / 10.0;
-    const teamValue = (entryHist.value != null ? entryHist.value : (summary.last_deadline_value || 1000)) / 10.0;
+    const bank = entryHist.bank ?? summary.last_deadline_bank;
+    const teamValue = entryHist.value ?? summary.last_deadline_value;
 
     const responsePayload = {
       success: true,
       timestamp: new Date().toISOString(),
+      event_points: entryHist.points ?? null,
       gameweek: targetGw,
+      source_gameweek: sourceGw,
       manager_profile: {
         entry_id: entryId,
         manager_name: `${summary.player_first_name || ''} ${summary.player_last_name || ''}`.trim() || `Manager ${entryId}`,
         team_name: summary.name || `Team ${entryId}`,
+        event_points: entryHist.points ?? null,
         overall_rank: summary.summary_overall_rank || 0,
         overall_points: summary.summary_overall_points || 0,
-        bank: Number(bank.toFixed(1)),
-        team_value: Number(teamValue.toFixed(1)),
+        bank: !temporary && Number.isFinite(bank) ? bank / 10 : null,
+        team_value: !temporary && Number.isFinite(teamValue) ? teamValue / 10 : null,
         free_transfers: freeTransfers,
-        active_chip: picksData?.active_chip || null,
+        active_chip: sourceGw === targetGw ? picksData?.active_chip ?? null : null,
         squad_elements: rawPicks.map((p) => p.element),
         squad_picks: rawPicks.map((p) => ({
           element: p.element,

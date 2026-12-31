@@ -16,7 +16,7 @@ export const NAV_TABS = {
   planner: { id: 'planner', label: 'Transfer Planner', shortLabel: 'Planner', desc: '5-week transfer roadmap & H2H scout' },
   rivals: { id: 'rivals', label: 'Mini-Leagues', shortLabel: 'Rivals', desc: 'Standings, rival tracking & differentials' },
   fixtures: { id: 'fixtures', label: 'Fixture Ticker', shortLabel: 'Fixtures', desc: '38-week difficulty schedule & match odds' },
-  prices: { id: 'market', label: 'Price Trends', shortLabel: 'Prices', desc: 'Daily midnight rises/falls & chip guide' },
+  prices: { id: 'market', label: 'Prices', shortLabel: 'Prices', desc: 'Transfer budget, selling prices and market activity' },
   forecaster: { id: 'studio', label: 'Points Forecaster', shortLabel: 'Forecaster', desc: 'Projection formula & accuracy scorecard' },
   vault: { id: 'vault', label: 'Historical Vault', shortLabel: 'Vault', desc: '10-season archive, Dream Teams & all-time records' },
 };
@@ -338,9 +338,21 @@ export const SCORING_COMPONENTS = {
 };
 
 // Central Price Formatter (normalizes raw tenths-of-million integer vs float)
-export function formatFplPrice(val) {
-  const num = Number(val || 0);
-  if (isNaN(num)) return '0.0';
-  const price = num > 20 ? num / 10 : num;
-  return price.toFixed(1);
+export function fplPriceInMillions(val) {
+  const num = typeof val === 'string' ? Number(val) : val;
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return num > 20 ? num / 10 : num;
 }
+
+export function formatFplPrice(val) {
+  return (fplPriceInMillions(val) ?? 0).toFixed(1);
+}
+
+export const PLAN_COPY = {
+  confirm: 'Confirm transfers, captain and bench on official FPL. This plan won’t change your team.',
+  replay: 'Demo replay · This gameweek is closed. You can still try changes here.',
+  unavailable: 'No transfer plan is available for this week.',
+  noComparison: 'No projection for holding this week.',
+  verify: 'Confirm selling prices and free transfers on official FPL.',
+  local: 'Reviews stay in this browser. Only official FPL can save your team.',
+};

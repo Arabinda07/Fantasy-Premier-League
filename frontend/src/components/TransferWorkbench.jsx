@@ -1,488 +1,157 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { ChoiceGroup, Choice } from './Controls';
-import {
-  MagnifyingGlass,
-  Scales,
-  X,
-  TrendUp,
-  TrendDown,
-  ArrowsLeftRight
-} from '@phosphor-icons/react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CaretDown, MagnifyingGlass } from '@phosphor-icons/react';
+import { METRIC_LABELS } from '../constants/copyTokens';
+import { comparePlayers, playerMarket, searchPlayers } from '../utils/playerComparison';
+import '../styles/workbench.css';
 
-export default function TransferWorkbench({
-  roadmap = [],
-  allPlayers = [],
-  squadPlayers = [],
-  activeGwItem = null,
-  activeGwIndex = 0,
-  selectedTransferPair = null,
-  onInspectPlayer,
-  onCompareChange
-}) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPos, setSelectedPos] = useState('ALL');
-  const [maxPrice, setMaxPrice] = useState(15.5);
-  const [sortBy, setSortBy] = useState('xP');
+const number = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : '—';
+const price = value => value == null ? '—' : '£' + number(value) + 'm';
+const filters = { query: '', position: '', sort: 'points', maxPrice: '' };
 
-  const defaultSquadList = useMemo(
-    () => squadPlayers.length ? squadPlayers : allPlayers.slice(0, 15),
-    [squadPlayers, allPlayers],
-  );
+function Comparison({ comparison, onSelect, onInspectPlayer }) {
+  if (!comparison) return <p role="status">Couldn’t match this move to two players in the same position.</p>;
+  const { incoming, options, outgoing, points, cost } = comparison;
+  const stats = [
+    ['Projected pts', p => number(p.expected_points)],
+    ['Price', (_, side) => price(side.owned ? side.sellingPrice : side.price)],
+    ['Start chance', p => Number.isFinite(p.p_start) && p.p_start >= 0 && p.p_start <= 1 ? Math.round(p.p_start * 100) + '%' : '—'],
+    ['xG / 90', p => number(p.expected_goals_per_90 ?? p.short_form_expected_goals_90 ?? p.xg90, 2)],
+    ['xA / 90', p => number(p.expected_assists_per_90 ?? p.short_form_expected_assists_90 ?? p.xa90, 2)],
+  ];
+  return <>
+    <table className="swap-figures" aria-label="Player forecasts">
+      <thead>
+        <tr>
+          <th scope="col">{incoming.player.position}</th>
+          <th scope="col">Out</th>
+          <th scope="col">In</th>
+        </tr>
+        <tr>
+          <td />
+          <th scope="col">
+            {options.length ? <label className="swap-choice">
+              <span aria-hidden="true">{outgoing?.player.web_name ?? 'Choose'}</span>
+              <CaretDown aria-hidden="true" size={16} />
+              <select aria-label="Select outgoing player" value={outgoing?.code ?? ''}
+                onChange={e => onSelect(e.target.value)}>
+                <option value="" disabled>Choose a player</option>
+                {options.map(({ code, player }) =>
+                  <option key={code} value={code}>{player.web_name} · {player.team}</option>)}
+              </select>
+            </label> : '—'}
+          </th>
+          <th scope="col">
+            <button type="button" onClick={() => onInspectPlayer(incoming.player)}>{incoming.player.web_name}</button>
+          </th>
+        </tr>
+        <tr>
+          <td />
+          <td>{outgoing?.player.team}</td>
+          <td>{incoming.player.team}</td>
+        </tr>
+      </thead>
+      <tbody>
+        {stats.map(([label, format]) => <tr key={label}>
+          <th scope="row">{label}</th>
+          <td>{outgoing ? format(outgoing.player, outgoing) : '—'}</td>
+          <td>{format(incoming.player, incoming)}</td>
+        </tr>)}
+      </tbody>
+    </table>
+    {!options.length && <p role="status">No matching squad player has a forecast in this position.</p>}
+    {outgoing && <div className="swap-difference" role="status">
+      <span>Player difference <strong>{points > 0 && '+'}{number(points)} {METRIC_LABELS.ptsUnits}</strong></span>
+      <span>{outgoing.estimated && cost != null ? (cost < 0 ? 'Estimated saving' : 'Estimated cost')
+        : (cost < 0 ? 'Saving' : 'Cost')} <strong>{price(cost == null ? null : Math.abs(cost))}</strong></span>
+      <p>These two players only, before hits. The full plan also depends on who starts and who captains.</p>
+    </div>}
+  </>;
+}
 
-  // Current Horizon Plan derived from activeGwItem, roadmap[activeGwIndex], or roadmap[0]
-  const currentPlan = activeGwItem || (roadmap && roadmap.length > 0 ? roadmap[activeGwIndex || 0] : null);
+export default function TransferWorkbench({ allPlayers = [], squadPlayers = [], selection, onInspectPlayer, onSelect, comparePlayer }) {
+  const ownedPlayer = comparePlayer?.player_code && squadPlayers.find(p => String(p.player_code) === String(comparePlayer.player_code));
+  const [filter, setFilter] = useState(() => ({ ...filters, position: ownedPlayer?.position ?? '' }));
+  const [limit, setLimit] = useState(12);
+  const [sale, setSale] = useState(null);
+  const heading = useRef(null);
+  const search = useRef(null);
+  const market = useMemo(() => playerMarket(allPlayers, squadPlayers), [allPlayers, squadPlayers]);
+  const results = useMemo(() => searchPlayers(market, filter), [market, filter]);
+  const comparison = selection && comparePlayers(market, squadPlayers, selection.pair, selection.inCode,
+    sale?.selection === selection ? sale.outCode : !selection.pair && filter.position === ownedPlayer?.position
+      ? String(ownedPlayer?.player_code) : undefined);
 
-  // Compute recommended pairs from the active roadmap item
-  const recommendedPairs = useMemo(() => {
-    if (!currentPlan || !Array.isArray(currentPlan.transfers_in) || currentPlan.transfers_in.length === 0) {
-      return [];
-    }
+  useLayoutEffect(() => {
+    if (ownedPlayer) search.current.focus();
+  }, [ownedPlayer]);
 
-    const pairs = [];
-    const pool = allPlayers || [];
-    const squad = defaultSquadList || [];
+  useLayoutEffect(() => {
+    if (!selection) return;
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [selection]);
 
-    currentPlan.transfers_in.forEach((inName, idx) => {
-      const outName = currentPlan.transfers_out?.[idx] || '';
-
-      const pIn = pool.find(p => (p.web_name || '').toLowerCase() === (inName || '').toLowerCase()) ||
-                  pool.find(p => (p.web_name || '').toLowerCase().includes((inName || '').toLowerCase()));
-
-      const pOut = squad.find(p => (p.web_name || '').toLowerCase() === (outName || '').toLowerCase()) ||
-                   squad.find(p => (p.web_name || '').toLowerCase().includes((outName || '').toLowerCase())) ||
-                   pool.find(p => (p.web_name || '').toLowerCase() === (outName || '').toLowerCase());
-
-      if (pIn && pOut) {
-        const xpInVal = Number(pIn.expected_points ?? pIn.xp ?? pIn.xP ?? 0);
-        const xpOutVal = Number(pOut.expected_points ?? pOut.xp ?? pOut.xP ?? 0);
-        const costInVal = Number(pIn.now_cost ?? pIn.cost ?? 0);
-        const costOutVal = Number(pOut.now_cost ?? pOut.cost ?? 0);
-
-        pairs.push({
-          inPlayer: pIn,
-          outPlayer: pOut,
-          inName: pIn.web_name || inName,
-          outName: pOut.web_name || outName,
-          xpDelta: Number((xpInVal - xpOutVal).toFixed(1)),
-          costDelta: Number((costInVal - costOutVal).toFixed(1)),
-        });
-      }
-    });
-
-    return pairs;
-  }, [currentPlan, allPlayers, defaultSquadList]);
-
-  const suggested = recommendedPairs.find(pair =>
-    pair.inName === selectedTransferPair?.inName && pair.outName === selectedTransferPair.outName
-  ) ?? recommendedPairs[0];
-  const [playerIn, setPlayerIn] = useState(suggested?.inPlayer ?? null);
-  const [playerOut, setPlayerOut] = useState(suggested?.outPlayer ?? null);
-  const [previousPair, setPreviousPair] = useState(selectedTransferPair);
-  if (previousPair !== selectedTransferPair) {
-    setPreviousPair(selectedTransferPair);
-    setPlayerIn(suggested?.inPlayer ?? null);
-    setPlayerOut(suggested?.outPlayer ?? null);
+  function reset() {
+    onSelect(null);
+    const { origin } = selection;
+    (origin?.isConnected ? origin : search.current).focus();
   }
 
-  useEffect(() => {
-    onCompareChange?.(playerIn && playerOut ? `${playerIn.web_name} vs ${playerOut.web_name}` : null);
-  }, [onCompareChange, playerIn, playerOut]);
+  function changeFilter(event) {
+    setFilter({ ...filter, [event.target.name]: event.target.value });
+    setLimit(12);
+  }
 
-  // Filter and sort marketplace players
-  const filteredPlayers = useMemo(() => {
-    if (!allPlayers) return [];
-    return allPlayers
-      .filter(p => {
-        const matchesSearch = (p.web_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-                              (p.team || '').toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesPos = selectedPos === 'ALL' || p.position === selectedPos;
-        const matchesPrice = Number(p.now_cost || p.cost || 0) <= maxPrice;
-        return matchesSearch && matchesPos && matchesPrice;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'xP') {
-          const xpB = Number(b.expected_points ?? b.xp ?? b.xP ?? 0);
-          const xpA = Number(a.expected_points ?? a.xp ?? a.xP ?? 0);
-          return xpB - xpA;
-        }
-        if (sortBy === 'cost_desc') return Number(b.now_cost || b.cost || 0) - Number(a.now_cost || a.cost || 0);
-        if (sortBy === 'cost_asc') return Number(a.now_cost || a.cost || 0) - Number(b.now_cost || b.cost || 0);
-        return 0;
-      })
-      .slice(0, 50);
-  }, [allPlayers, searchQuery, selectedPos, maxPrice, sortBy]);
+  return <div className="player-finder">
+    {selection && <section id="swap-review" className="swap-review" aria-labelledby="swap-heading"
+      onKeyDown={event => { if (event.key === 'Escape') reset(); }}>
+      <header>
+        <h2 id="swap-heading" ref={heading} tabIndex={-1}>Player comparison</h2>
+        <button type="button" onClick={reset} aria-label="Reset comparison">Reset</button>
+      </header>
+      <Comparison comparison={comparison} onInspectPlayer={onInspectPlayer}
+        onSelect={outCode => setSale({ selection, outCode })} />
+    </section>}
 
-  // Handle selecting comparison players
-  const handleSelectCompareIn = (player) => {
-    setPlayerIn(player);
-    if (!playerOut && defaultSquadList.length > 0) {
-      // Auto-match position if possible
-      const samePos = defaultSquadList.find(p => p.position === player.position);
-      setPlayerOut(samePos || defaultSquadList[0]);
-    }
-  };
-
-  const handleClearCompare = () => {
-    setPlayerIn(null);
-    setPlayerOut(null);
-  };
-
-  // Compute Comparison Deltas
-  const xpOut = Number(playerOut?.expected_points ?? playerOut?.xp ?? playerOut?.xP ?? 0);
-  const xpIn = Number(playerIn?.expected_points ?? playerIn?.xp ?? playerIn?.xP ?? 0);
-  const xpDelta = xpIn - xpOut;
-
-  const costOut = Number(playerOut?.now_cost ?? playerOut?.cost ?? 0);
-  const costIn = Number(playerIn?.now_cost ?? playerIn?.cost ?? 0);
-  const costDelta = costIn - costOut;
-
-  const xgOut = Number(playerOut?.expected_goals_per_90 ?? playerOut?.short_form_expected_goals_90 ?? playerOut?.xg90 ?? 0);
-  const xgIn = Number(playerIn?.expected_goals_per_90 ?? playerIn?.short_form_expected_goals_90 ?? playerIn?.xg90 ?? 0);
-
-  const xaOut = Number(playerOut?.expected_assists_per_90 ?? playerOut?.short_form_expected_assists_90 ?? playerOut?.xa90 ?? 0);
-  const xaIn = Number(playerIn?.expected_assists_per_90 ?? playerIn?.short_form_expected_assists_90 ?? playerIn?.xa90 ?? 0);
-
-  return (
-    <div className="view-fluid wire">
-      {/* Recommended Tactical Moves Panel */}
-      {recommendedPairs.length > 0 && (
-        <div className="recommended-moves-panel">
-          <div className="rec-panel-header">
-            <div className="rec-panel-title-group">
-              <span className="rec-panel-eyebrow font-mono">
-                {currentPlan?.gw ? `GW${currentPlan.gw} RECOMMENDED TRANSFERS` : 'RECOMMENDED TRANSFERS'}
-              </span>
-              <span className="rec-panel-subtitle">
-                Target moves calculated by transfer model to maximize expected points
-              </span>
-            </div>
-            <span className="rec-panel-badge font-mono">
-              {recommendedPairs.length} {recommendedPairs.length === 1 ? 'TRANSFER' : 'TRANSFERS'}
-            </span>
-          </div>
-
-          <div className="rec-pairs-grid">
-            {recommendedPairs.map((pair, idx) => {
-              const isCurrentActive =
-                playerIn?.player_code === pair.inPlayer.player_code &&
-                playerOut?.player_code === pair.outPlayer.player_code;
-
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setPlayerIn(pair.inPlayer);
-                    setPlayerOut(pair.outPlayer);
-                  }}
-                  className={`rec-pair-card ${isCurrentActive ? 'active' : ''}`}
-                >
-                  <div className="rec-pair-flow">
-                    <div className="rec-card-player out">
-                      <span className="rec-action-badge out font-mono">SELL</span>
-                      <span className="rec-card-name">{pair.outName}</span>
-                      <span className="rec-card-meta font-mono">
-                        [{pair.outPlayer.position}] · £{Number(pair.outPlayer.cost || pair.outPlayer.now_cost || 0).toFixed(1)}m
-                      </span>
-                    </div>
-
-                    <ArrowsLeftRight size={16} className="rec-flow-arrow" />
-
-                    <div className="rec-card-player in">
-                      <span className="rec-action-badge in font-mono">BUY</span>
-                      <span className="rec-card-name">{pair.inName}</span>
-                      <span className="rec-card-meta font-mono">
-                        [{pair.inPlayer.position}] · £{Number(pair.inPlayer.cost || pair.inPlayer.now_cost || 0).toFixed(1)}m
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rec-pair-footer font-mono">
-                    <span className="rec-delta-tag font-mono">
-                      {pair.xpDelta >= 0 ? `+${pair.xpDelta.toFixed(1)}` : pair.xpDelta.toFixed(1)} xP
-                    </span>
-                    <span className="rec-cost-tag font-mono">
-                      {pair.costDelta <= 0
-                        ? `Saves £${Math.abs(pair.costDelta).toFixed(1)}m`
-                        : `Costs +£${pair.costDelta.toFixed(1)}m`}
-                    </span>
-                    <span className={`rec-status-tag font-mono ${isCurrentActive ? 'active' : ''}`}>
-                      {isCurrentActive ? '[ACTIVE IN WORKBENCH]' : 'COMPARE →'}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Side-by-Side Transfer Comparison Workbench */}
-      {playerIn ? (
-        <div className="compare-workbench-container">
-          <div className="compare-workbench-header">
-            <div className="compare-header-title">
-              <Scales size={16} weight="bold" className="modal-unboxed-icon" />
-              <span className="compare-title-text font-mono">
-                DIRECT TRANSFER SWAP COMPARISON
-              </span>
-            </div>
-            <button
-              onClick={handleClearCompare}
-              className="compare-close-btn font-mono"
-              aria-label="Close Comparison"
-            >
-              <X size={14} weight="bold" />
-              <span>Close</span>
-            </button>
-          </div>
-
-          <div className="compare-grid">
-            {/* Player OUT Card */}
-            <div className="compare-player-card out-card">
-              <div className="card-role-header">
-                <span className="transfer-role-tag out font-mono">[OUT] SELLING</span>
-                <select
-                  value={playerOut?.player_code || ''}
-                  onChange={(e) => {
-                    const found = defaultSquadList.find(p => String(p.player_code) === e.target.value);
-                    if (found) setPlayerOut(found);
-                  }}
-                  className="wire-select compare-player-select font-mono"
-                  aria-label="Select squad player to transfer out"
-                >
-                  {defaultSquadList.map(p => (
-                    <option key={p.player_code} value={p.player_code}>
-                      {p.web_name} ({p.team} · £{Number(p.cost || p.now_cost || 0).toFixed(1)}m)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="compare-player-name-row">
-                <span className="dna-player-pos font-mono">[{playerOut?.position}]</span>
-                <span className="compare-player-name">{playerOut?.web_name}</span>
-                <span className="compare-player-team font-mono">({playerOut?.team})</span>
-              </div>
-
-              <div className="compare-xp-val font-mono">
-                {xpOut.toFixed(1)} <span className="xp-unit">xP next match</span>
-              </div>
-
-              <div className="compare-stats-stack font-mono">
-                <div className="compare-stat-row">
-                  <span className="stat-name">Price</span>
-                  <span className="stat-val">£{costOut.toFixed(1)}m</span>
-                </div>
-                <div className="compare-stat-row">
-                  <span className="stat-name">Goal Threat (xG / 90)</span>
-                  <span className="stat-val">{xgOut.toFixed(2)}</span>
-                </div>
-                <div className="compare-stat-row">
-                  <span className="stat-name">Assist Threat (xA / 90)</span>
-                  <span className="stat-val">{xaOut.toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Delta Indicator (Center Column) */}
-            <div className="compare-delta-column">
-              <div className={`compare-delta-readout font-mono ${xpDelta >= 0 ? 'positive' : 'negative'}`}>
-                {xpDelta >= 0 ? <TrendUp size={16} weight="bold" /> : <TrendDown size={16} weight="bold" />}
-                <span>{xpDelta >= 0 ? `+${xpDelta.toFixed(1)}` : xpDelta.toFixed(1)} xP</span>
-              </div>
-              <div className="delta-cost-tag font-mono">
-                {costDelta <= 0 ? `Saves £${Math.abs(costDelta).toFixed(1)}m` : `Costs +£${costDelta.toFixed(1)}m`}
-              </div>
-            </div>
-
-            {/* Player IN Card */}
-            <div className="compare-player-card in-card">
-              <div className="card-role-header">
-                <span className="transfer-role-tag in font-mono">[IN] BUYING</span>
-                <span className="in-target-tag font-mono">[TARGET ACQUISITION]</span>
-              </div>
-
-              <div className="compare-player-name-row">
-                <span className="dna-player-pos font-mono">[{playerIn?.position}]</span>
-                <span className="compare-player-name">{playerIn?.web_name}</span>
-                <span className="compare-player-team font-mono">({playerIn?.team})</span>
-              </div>
-
-              <div className="compare-xp-val font-mono">
-                {xpIn.toFixed(1)} <span className="xp-unit">xP next match</span>
-              </div>
-
-              <div className="compare-stats-stack font-mono">
-                <div className="compare-stat-row">
-                  <span className="stat-name">Price</span>
-                  <span className="stat-val">£{costIn.toFixed(1)}m</span>
-                </div>
-                <div className="compare-stat-row">
-                  <span className="stat-name">Goal Threat (xG / 90)</span>
-                  <span className="stat-val">{xgIn.toFixed(2)}</span>
-                </div>
-                <div className="compare-stat-row">
-                  <span className="stat-name">Assist Threat (xA / 90)</span>
-                  <span className="stat-val">{xaIn.toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="compare-workbench-compact-cue font-mono">
-          <div className="cue-content">
-            <Scales size={14} weight="bold" className="cue-icon" />
-            <span>Select any player in the marketplace below to simulate a direct swap against your squad</span>
-          </div>
-        </div>
-      )}
-
-      {/* Transfer Marketplace Table with 2-Tier Filter Bar */}
-      <div className="data-table-container" style={{ marginTop: '20px' }}>
-        <div className="scout-controls-2tier">
-          {/* Tier 1: Search, Position Filter & Sort */}
-          <div className="scout-tier-1">
-            <div className="scout-search-wrap">
-              <MagnifyingGlass size={14} className="scout-search-icon" />
-              <input
-                type="text"
-                placeholder="Search player name or club..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                aria-label="Search players by name or club"
-                className="scout-search-input font-mono"
-              />
-            </div>
-
-            <ChoiceGroup
-              value={selectedPos}
-              onChange={setSelectedPos}
-              label="Filter by player position"
-              className="wire-segments wire-options font-mono"
-            >
-              {['ALL', 'GK', 'DEF', 'MID', 'FWD'].map(pos => (
-                <Choice
-                  key={pos}
-                  value={pos}
-                  label={pos}
-                  className="wire-segment font-mono"
-                />
-              ))}
-            </ChoiceGroup>
-
-            <select
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-              aria-label="Sort players by metric"
-              className="wire-select scout-sort-select font-mono"
-            >
-              <option value="xP">Most Expected Points</option>
-              <option value="cost_desc">Price (High to Low)</option>
-              <option value="cost_asc">Price (Low to High)</option>
-            </select>
-          </div>
-
-          {/* Tier 2: Budget Slider & Quick Presets */}
-          <div className="scout-tier-2">
-            <div className="scout-price-control">
-              <span className="price-label font-mono">Max Budget: £{maxPrice}m</span>
-              <input
-                type="range"
-                min="4.0"
-                max="15.5"
-                step="0.5"
-                value={maxPrice}
-                onChange={e => setMaxPrice(Number(e.target.value))}
-                aria-label={`Maximum player cost slider, currently £${maxPrice}M`}
-                className="scout-price-slider"
-              />
-            </div>
-
-            <div className="scout-budget-presets font-mono">
-              <span className="presets-label font-mono">QUICK:</span>
-              {[
-                { label: '< £5.0m', val: 5.0 },
-                { label: '< £7.5m', val: 7.5 },
-                { label: '< £10.0m', val: 10.0 },
-                { label: 'ALL', val: 15.5 }
-              ].map(preset => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  className={`preset-btn font-mono ${maxPrice === preset.val ? 'active' : ''}`}
-                  onClick={() => setMaxPrice(preset.val)}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="table-scroll-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col" style={{ position: 'sticky', left: 0, zIndex: 20 }}>Player</th>
-                <th scope="col">Pos</th>
-                <th scope="col">Club</th>
-                <th scope="col">Price</th>
-                <th scope="col">Exp Pts</th>
-                <th scope="col">xG / 90</th>
-                <th scope="col">xA / 90</th>
-                <th scope="col">Start %</th>
-                <th scope="col" style={{ textAlign: 'center' }}>COMPARE</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredPlayers.map(p => (
-                <tr
-                  key={p.player_code || p.id}
-                  onClick={() => onInspectPlayer && onInspectPlayer(p)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      if (onInspectPlayer) onInspectPlayer(p);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${p.web_name}, ${p.position}, £${Number(p.now_cost || p.cost || 0).toFixed(1)}M, ${Number(p.expected_points ?? p.xp ?? p.xP ?? 0).toFixed(1)} points`}
-                  style={{ cursor: 'pointer' }}
-                  title="Click to view scouting report & underlying stats"
-                >
-                  <th scope="row" style={{ position: 'sticky', left: 0, zIndex: 10, fontWeight: 700, textAlign: 'left', color: 'var(--text-primary)', background: 'var(--bg-surface-1)' }}>
-                    {p.web_name}
-                  </th>
-                  <td>
-                    <span className="dna-player-pos font-mono">[{p.position}]</span>
-                  </td>
-                  <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>{p.team}</td>
-                  <td className="font-mono">£{Number(p.now_cost || p.cost || 0).toFixed(1)}m</td>
-                  <td className="font-mono table-cell-xp">
-                    {Number(p.expected_points ?? p.xp ?? p.xP ?? 0).toFixed(1)} pts
-                  </td>
-                  <td className="font-mono">{Number(p.expected_goals_per_90 ?? p.short_form_expected_goals_90 ?? p.xg90 ?? 0).toFixed(2)}</td>
-                  <td className="font-mono">{Number(p.expected_assists_per_90 ?? p.short_form_expected_assists_90 ?? p.xa90 ?? 0).toFixed(2)}</td>
-                  <td className="font-mono">{((p.p_start || 0.85) * 100).toFixed(0)}%</td>
-                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectCompareIn(p)}
-                      className={`compare-action-btn font-mono ${playerIn?.web_name === p.web_name ? 'active' : ''}`}
-                      title="Compare this player against your squad"
-                    >
-                      {playerIn?.web_name === p.web_name ? 'COMPARING' : 'COMPARE'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+    <h2>{ownedPlayer && filter.position === ownedPlayer.position ? 'Find a replacement for ' + ownedPlayer.web_name : 'Find a player'}</h2>
+    <div className="finder-filters">
+      <input ref={search} type="search" name="query" aria-label="Search players by name or club" placeholder="Name or club"
+        value={filter.query} onChange={changeFilter} />
+      <input type="number" name="maxPrice" min="0" step="0.1" inputMode="decimal" placeholder="Max £m"
+        aria-label="Maximum price in millions" value={filter.maxPrice} onChange={changeFilter} />
+      <select name="position" aria-label="Position" value={filter.position} onChange={changeFilter}>
+        <option value="">All positions</option>
+        {['GK', 'DEF', 'MID', 'FWD'].map(pos => <option key={pos}>{pos}</option>)}
+      </select>
+      <select name="sort" aria-label="Sort players" value={filter.sort} onChange={changeFilter}>
+        <option value="points">Most points</option>
+        <option value="cheapest">Lowest price</option>
+        <option value="dearest">Highest price</option>
+      </select>
     </div>
-  );
+
+    {results.length ? <>
+      <div className="finder-row finder-labels" aria-hidden="true">
+        <span>Compare</span><span>Price</span><span>Pts</span><span>Scout</span>
+      </div>
+      <ul className="finder-results">
+        {results.slice(0, limit).map(({ player, code, owned, points, price: value }) =>
+          <li key={code} className="finder-row">
+            <button type="button" className="finder-name" disabled={owned}
+              onClick={event => onSelect({ inCode: code, origin: event.currentTarget })}>
+              {!owned && <span className="sr-only">Compare </span>}{player.web_name}
+              <span>{player.team} · {player.position}{owned && ' · In squad'}</span>
+            </button>
+            <span>{price(value)}</span>
+            <strong>{number(points)}</strong>
+            <button type="button" className="finder-scout" onClick={() => onInspectPlayer(player)}
+              aria-label={'Scout ' + player.web_name} title={'Scout ' + player.web_name}>
+              <MagnifyingGlass aria-hidden="true" size={18} />
+            </button>
+          </li>)}
+      </ul>
+      {results.length > limit && <button type="button" onClick={() => setLimit(limit + 12)}>Show more players</button>}
+    </> : <><p role="status">No players match these filters.</p>
+      <button type="button" onClick={() => { setFilter(filters); setLimit(12); search.current.focus(); }}>Clear filters</button></>}
+  </div>;
 }

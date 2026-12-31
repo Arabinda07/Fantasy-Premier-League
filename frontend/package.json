@@ -8,7 +8,9 @@
     "check-copy": "node ../scripts/check_copy.cjs",
     "build": "node ../scripts/check_copy.cjs && vite build",
     "lint": "oxlint",
-    "test": "node src/utils/clientOptimizer.test.js && node src/utils/playerMetadataHelper.test.js && node src/utils/transferRationaleEngine.test.js && node src/utils/dataDelivery.test.js",
+    "test:browser": "playwright test",
+    "test": "node src/utils/clientOptimizer.test.js && node src/utils/playerMetadataHelper.test.js && node src/utils/transferRationaleEngine.test.js && node src/utils/dataDelivery.test.js && node src/utils/transferPlan.test.js && node src/utils/playerComparison.test.js && node src/utils/lineup.test.js && node src/utils/deadlines.test.js && node src/utils/lineupViews.test.js && node src/utils/fixtures.test.js && node src/utils/forecaster.test.js && node src/utils/vault.test.js && node src/utils/interaction.test.js && node src/utils/decisionViews.test.js && node src/utils/researchViews.test.js",
+    "test:performance": "npm run build && playwright test --config playwright.performance.config.js",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -18,6 +20,10 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/jetbrains-mono": "6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.2",
+    "@playwright/test": "1.66.1",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",

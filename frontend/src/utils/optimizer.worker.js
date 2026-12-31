@@ -1,9 +1,8 @@
 import { buildLiveMatchdayPayload } from './clientOptimizer.js';
-import { loadJson } from './loadLatestMatchday.js';
 
-self.onmessage = async ({ data: { id, sync, strategy, fixtures } }) => {
+self.onmessage = ({ data: { id, sync, players, strategy, fixtures } }) => {
   try {
-    const players = await loadJson('players_full');
+    if (!Array.isArray(players) || !players.length) throw new Error('Missing player forecasts');
     const payload = buildLiveMatchdayPayload(sync, players, strategy, fixtures);
     self.postMessage({ id, payload });
   } catch {

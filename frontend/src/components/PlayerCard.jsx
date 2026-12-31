@@ -1,132 +1,40 @@
-import React from 'react';
-import { formatFplPrice } from '../constants/copyTokens';
-import { getClubShortCode } from '../utils/playerMetadataHelper.js';
+import { getClubShortCode } from '../utils/playerMetadataHelper';
+import { AUTO_SUB_LABELS } from '../constants/copyTokens';
 
-// One status word per player, most urgent first (Direction J: no badge stacks)
-const getStatusWord = (player, isBgw, isDgw) => {
-  if (isBgw) return { word: 'BLANK', title: 'Blank gameweek: no game scheduled' };
-  if (isDgw) return { word: 'DGW', title: 'Double gameweek: 2 games scheduled' };
-  if (player.cameo_risk != null && player.cameo_risk >= 0.25) {
-    return { word: 'CAMEO', title: `${Math.round(player.cameo_risk * 100)}% chance of only a late cameo` };
-  }
-  if (player.hook_hazard > 0.15) {
-    return { word: 'RISK', title: `${Math.round(player.hook_hazard * 100)}% chance of an early sub` };
-  }
-  return null;
-};
-
-export default function PlayerCard({
-  player,
-  onInspect,
-  onOpenMatchup,
-  onSelectSub,
-  isSubTarget,
-  isCaptain,
-  isViceCaptain,
-  isTripleCaptain,
-  onToggleCaptain
-}) {
-  if (!player) return null;
-
-  const xp = Number(player.dynamicXp || player.expected_points || 4.5);
-  const pos = (player.position || 'MID').toUpperCase();
-  const cost = formatFplPrice(player.cost ?? player.now_cost ?? player.selling_price ?? 0);
-
-  // Matchup info: derive opponent correctly for both home and away players
-  const fd = player.fixture_details;
-  let opponent = player.fixture_opponent || null;
-  let venue = player.fixture_venue || '';
-  if (!opponent && fd) {
-    const isHome = fd.home_team === player.team;
-    venue = isHome ? 'H' : 'A';
-    opponent = isHome ? fd.away_team : fd.home_team;
-  }
-  const fixtureLabel = opponent
-    ? `${venue === 'H' ? 'vs' : '@'} ${getClubShortCode(opponent)}`
-    : getClubShortCode(player.team);
-
-  const fixtureCount = player.fixture_count !== undefined
-    ? Number(player.fixture_count)
-    : (opponent && (opponent.includes(',') || opponent.includes('/')) ? 2 : 1);
-  const status = getStatusWord(player, fixtureCount === 0, fixtureCount >= 2);
-
-  // Actual match points once the gameweek is played, forward xP before
-  const hasActualPoints = player.actual_points !== undefined;
-  const mult = isTripleCaptain ? 3 : (isCaptain ? 2 : 1);
-  const displayPts = hasActualPoints
-    ? Number(player.actual_points) * mult
-    : (xp * mult).toFixed(1);
-  const unit = hasActualPoints ? 'pts' : 'xP';
-
-  const armband = isTripleCaptain ? '3×' : isCaptain ? 'C' : isViceCaptain ? 'VC' : 'C';
-  const armbandLabel = isTripleCaptain
-    ? `${player.web_name} is triple captain`
-    : isCaptain
-    ? `${player.web_name} is captain. Make vice-captain captain instead`
-    : isViceCaptain
-    ? `${player.web_name} is vice-captain. Make captain`
-    : `Make ${player.web_name} captain`;
-
-  const openMatchup = () => {
-    if (onOpenMatchup) {
-      onOpenMatchup(fd || { home_team: player.team, away_team: opponent || 'Opponent' });
-    }
-  };
-
+export default function PlayerCard({ player, onSelect, onFixture, selected, swapping, change, slot, chip, stale, completed }) {
+  const { web_name: name, position, fixture_details: fixture, actual_points: points } = player;
+  const home = fixture?.home_team === player.team;
+  const opponent = fixture ? (home ? fixture.away_team : fixture.home_team) : player.fixture_opponent;
+  const venue = fixture ? (home ? 'H' : 'A') : player.fixture_venue;
+  const mult = player.is_captain ? (chip === '3xc' ? 3 : 2) : 1;
+  const value = completed ? points : stale ? null : player.expected_points;
+  const score = Number.isFinite(value) ? (value * mult).toFixed(completed ? 0 : 1) : '—';
+  const role = player.is_captain ? 'Captain' : player.is_vice_captain ? 'Vice' : '';
+  const risk = player.fixture_count === 0 ? 'Blank' : player.fixture_count > 1 ? 'Double'
+    : player.status === 'i' ? 'Injured' : player.status === 's' ? 'Suspended'
+    : player.status === 'd' ? 'Doubtful' : player.cameo_risk >= 0.25 ? 'Cameo risk'
+    : player.hook_hazard > 0.15 ? 'Early sub risk' : slot && AUTO_SUB_LABELS[player.auto_sub_label]?.badge;
+  const matchup = opponent ? [getClubShortCode(opponent), venue && '(' + venue + ')'].filter(Boolean).join(' ') : getClubShortCode(player.team);
   return (
-    <div
-      className={`wire-token ${isSubTarget ? 'is-target' : ''} ${isCaptain ? 'is-captain' : ''} ${isViceCaptain ? 'is-vice' : ''}`}
-    >
-      <button
-        type="button"
-        className="wire-token-main"
-        aria-pressed={isSubTarget || undefined}
-        aria-label={`${player.web_name}, ${pos}, £${cost}m, ${displayPts} ${unit}${mult > 1 ? ` (${mult}x)` : ''}`}
-        onClick={() => (onSelectSub ? onSelectSub(player) : onInspect?.(player))}
-        onDoubleClick={() => onInspect?.(player)}
-        title="Click to swap or inspect · Double-click for match stats"
-      >
-        <span className="wire-token-name">{player.web_name}</span>
-        <span className="wire-token-pts font-mono">
-          {displayPts}
-          <span className="wire-token-unit">{unit}</span>
-          {hasActualPoints && Number(player.actual_bonus) > 0 && (
-            <span className="wire-token-unit" title={`${player.actual_bonus} bonus points`}> +{player.actual_bonus}</span>
-          )}
+    <div className="xi-player">
+      <button type="button" className="xi-pick" aria-pressed={swapping ? selected : undefined}
+        aria-haspopup={swapping ? undefined : 'dialog'}
+        onClick={() => onSelect(player)}>
+        {slot && <span className="xi-slot font-mono">{slot}</span>}
+        <span className="xi-name">
+          <strong>{name}</strong>
+          <small>{[swapping && selected && 'Selected', role, change, !completed && !stale && risk].filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="xi-points font-mono">
+          {mult > 1 && <small>×{mult} </small>}{score}
+          <span className="sr-only">{completed ? ' points' : ' expected points'}, {position}</span>
+          {completed && player.actual_bonus > 0 && <small> incl. {player.actual_bonus} bonus</small>}
         </span>
       </button>
-
-      <div className="wire-token-meta">
-        <button
-          type="button"
-          className="wire-token-fixture font-mono"
-          onClick={openMatchup}
-          title="Match preview, win odds and clean sheet chances"
-        >
-          {pos} · {fixtureLabel}
-        </button>
-        {onToggleCaptain ? (
-          <button
-            type="button"
-            className="wire-token-armband font-mono"
-            aria-label={armbandLabel}
-            aria-pressed={isCaptain || isTripleCaptain}
-            title={armbandLabel}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleCaptain(player);
-            }}
-          >
-            {armband}
-          </button>
-        ) : (isCaptain || isViceCaptain) && (
-          <span className="wire-token-armband font-mono" title={isCaptain ? 'Captain' : 'Vice-captain'}>{armband}</span>
-        )}
-      </div>
-
-      {status && (
-        <span className="wire-token-status font-mono" title={status.title}>{status.word}</span>
-      )}
+      {fixture && onFixture && !stale ? (
+        <button type="button" className="xi-fixture font-mono" aria-haspopup="dialog" onClick={() => onFixture(fixture)}
+          aria-label={'Match preview for ' + name + ', ' + matchup}>{matchup}</button>
+      ) : <span className="xi-fixture font-mono">{stale ? getClubShortCode(player.team) : matchup}</span>}
     </div>
   );
 }

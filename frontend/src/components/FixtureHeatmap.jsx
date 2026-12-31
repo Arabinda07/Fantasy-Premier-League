@@ -1,313 +1,111 @@
-import React, { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { ChoiceGroup, Choice } from './Controls';
-import { GridNine, Info } from '@phosphor-icons/react';
-import TelemetryPopover from './TelemetryPopover.jsx';
+import { NAV_TABS } from '../constants/copyTokens';
+import '../styles/fixtures.css';
 
-const EMPTY = [];
+function average(matches) {
+  const rated = matches.filter(m => m.rating);
+  return rated.length ? rated.reduce((sum, m) => sum + m.rating, 0) / rated.length : null;
+}
 
-export default function FixtureHeatmap({
-  fixtures,
-  fixturesData,
-  teams,
-  teamsData,
-  selectedGw = 2,
-  onOpenFixture,
-  onOpenMatchup
-}) {
+function schedule(team, fixtures, teams, weeks) {
+  const games = {};
+  for (const match of fixtures) {
+    const home = Number(match.team_h) === Number(team.id);
+    if (!home && Number(match.team_a) !== Number(team.id)) continue;
+    const opponent = teams[home ? match.team_a : match.team_h];
+    const difficulty = Number(home ? match.team_h_difficulty : match.team_a_difficulty);
+    const game = {
+      fixture_id: match.id ?? match.fixture_id,
+      event: match.event,
+      home_team: match.home_team || teams[match.team_h]?.name,
+      away_team: match.away_team || teams[match.team_a]?.name,
+      short: (home ? match.away_short : match.home_short) || opponent?.short_name,
+      venue: home ? 'H' : 'A',
+      rating: [1, 2, 3, 4, 5].includes(difficulty) ? difficulty : null,
+    };
+    (games[match.event] ??= []).push(game);
+  }
+  const run = weeks.flatMap(week => games[week] ?? []);
+  const swings = weeks.slice(1).map(week => {
+    const prior = average(games[week - 1] ?? []);
+    const next = average(games[week] ?? []);
+    return { week, change: prior && next ? next - prior : 0 };
+  });
+  const swing = swings.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))[0];
+  return { team, games, avg: average(run), swing };
+}
+
+export default function FixtureHeatmap({ fixturesData, teamsData, selectedGw, onOpenFixture, squad, onRetry }) {
   const [horizon, setHorizon] = useState('5');
-
-  const activeFixtures = fixtures || fixturesData || EMPTY;
-  const activeTeams = teams || teamsData || EMPTY;
-  const handleOpen = onOpenFixture || onOpenMatchup;
-  const currentGw = Number(selectedGw || 2);
-  const effectiveWindow = horizon === 'all' ? 5 : Number(horizon);
-
-  // Compute visible gameweeks based on active horizon filter
-  const visibleGws = useMemo(() => {
-    if (horizon === 'all') {
-      return Array.from({ length: 38 }, (_, i) => i + 1);
-    }
-    const count = Number(horizon);
-    const gws = [];
-    for (let i = 0; i < count; i++) {
-      const gw = currentGw + i;
-      if (gw <= 38) {
-        gws.push(gw);
-      }
-    }
-    return gws;
-  }, [horizon, currentGw]);
-
-  // Build matrix: team_name -> [GW1, GW2, ... GW38]
-  const matrix = useMemo(() => {
-    if (!activeFixtures || activeFixtures.length === 0 || !activeTeams || activeTeams.length === 0) {
-      return [];
-    }
-
-    const teamList = activeTeams.map(t => ({
-      id: Number(t.id),
-      name: t.name,
-      short_name: t.short_name
-    }));
-
-    const teamIdToName = Object.fromEntries(activeTeams.map(t => [Number(t.id), t.name]));
-    const teamIdToShort = Object.fromEntries(activeTeams.map(t => [Number(t.id), t.short_name]));
-
-    const result = teamList.map(team => {
-      const teamFixtures = [];
-      for (let gw = 1; gw <= 38; gw++) {
-        const match = activeFixtures.find(
-          f => Number(f.event) === gw && (Number(f.team_h) === team.id || Number(f.team_a) === team.id)
-        );
-
-        if (match) {
-          const isHome = Number(match.team_h) === team.id;
-          const oppId = isHome ? Number(match.team_a) : Number(match.team_h);
-          const oppName = match.home_team && match.away_team
-            ? (isHome ? match.away_team : match.home_team)
-            : (teamIdToName[oppId] || `Team ${oppId}`);
-          const oppShort = match.home_short && match.away_short
-            ? (isHome ? match.away_short : match.home_short)
-            : (teamIdToShort[oppId] || oppName.slice(0, 3).toUpperCase());
-          const diff = isHome ? Number(match.team_h_difficulty || 3) : Number(match.team_a_difficulty || 3);
-
-          teamFixtures.push({
-            gw,
-            isHome,
-            oppShort,
-            oppName,
-            diff: diff || 3,
-            label: `${oppShort} (${isHome ? 'H' : 'A'})`,
-            fixture_id: match.id,
-            home_team: isHome ? team.name : oppName,
-            away_team: isHome ? oppName : team.name,
-          });
-        } else {
-          teamFixtures.push({
-            gw,
-            isHome: false,
-            oppShort: 'BLANK',
-            oppName: null,
-            diff: 0,
-            label: 'Blank'
-          });
-        }
-      }
-
-      const nextN = teamFixtures.slice(Math.max(0, currentGw - 1), currentGw - 1 + effectiveWindow);
-      const avgDiff = nextN.reduce((acc, f) => acc + (f.diff || 3), 0) / (nextN.length || 1);
-
-      return {
-        ...team,
-        fixtures: teamFixtures,
-        avgDiff
-      };
-    });
-
-    // Sort by easiest upcoming run
-    return result.sort((a, b) => a.avgDiff - b.avgDiff);
-  }, [activeFixtures, activeTeams, effectiveWindow, currentGw]);
-
-  const fdrClass = (diff) => {
-    if (diff === 1) return 'fdr-1';
-    if (diff === 2) return 'fdr-2';
-    if (diff === 3) return 'fdr-3';
-    if (diff === 4) return 'fdr-4';
-    if (diff >= 5) return 'fdr-5';
-    return '';
-  };
-
-  const handleCellClick = (f) => {
-    if (f.oppShort === 'BLANK' || !handleOpen) return;
-    handleOpen({
-      home_team: f.home_team,
-      away_team: f.away_team,
-      fixture_id: f.fixture_id,
-      event: f.gw
-    });
-  };
-
-  const horizonOptions = [
-    { id: '3', label: 'Next 3 GWs' },
-    { id: '5', label: 'Next 5 GWs' },
-    { id: '8', label: 'Next 8 GWs' },
-    { id: 'all', label: 'All 38 GWs' }
-  ];
+  const [scope, setScope] = useState('all');
+  const current = Number(selectedGw);
+  const season = Array.from({ length: 38 }, (_, i) => i + 1);
+  const run = season.slice(current - 1, current - 1 + (horizon === 'all' ? 5 : Number(horizon)));
+  const weeks = horizon === 'all' ? season : run;
+  const clubs = new Set([...(squad?.starters ?? []), ...(squad?.bench ?? [])].map(p => p.team));
+  const teams = Object.fromEntries((teamsData ?? []).map(t => [t.id, t]));
+  const rows = Object.values(teams)
+    .filter(team => scope === 'all' || clubs.has(team.name))
+    .map(team => schedule(team, fixturesData ?? [], teams, run))
+    .sort((a, b) => (a.avg ?? Infinity) - (b.avg ?? Infinity));
 
   return (
-    <div className="view-fluid wire">
-      {/* Ticker Header & Controls Bar */}
-      <div className="ticker-controls-bar">
-        <div className="ticker-title-group">
-          <h1 className="ticker-title">
-            <GridNine size={18} weight="bold" />
-            <span>Fixture Difficulty &amp; Schedule Ticker</span>
-          </h1>
-          <div className="ticker-subtitle">
-            {horizon === 'all'
-              ? `Full 38-gameweek season view with completed matchdays shaded. Teams sorted from easiest to toughest fixture run over the next 5 gameweeks (GW${currentGw} to GW${Math.min(38, currentGw + 4)}). Click any match to view clean sheet chances and scoreline odds.`
-              : `Teams sorted from easiest to toughest fixture run over the next ${effectiveWindow} gameweeks (GW${currentGw} to GW${Math.min(38, currentGw + effectiveWindow - 1)}). Click any match to view clean sheet chances and scoreline odds.`}
-          </div>
-        </div>
-
-        <div className="ticker-window-controls" role="group" aria-label="Select fixture planning horizon">
-          <span className="ticker-window-label font-mono">HORIZON:</span>
-          <ChoiceGroup
-            value={horizon}
-            onChange={setHorizon}
-            label="Planning Horizon"
-            className="wire-segments wire-options font-mono"
-          >
-            {horizonOptions.map(h => (
-              <Choice
-                key={h.id}
-                value={h.id}
-                label={h.label}
-                aria-label={`Planning horizon: ${h.label}`}
-                className="wire-segment font-mono"
-              />
-            ))}
-          </ChoiceGroup>
-        </div>
+    <div className="view-fluid wire fixture-run">
+      <h1>{NAV_TABS.fixtures.shortLabel}</h1>
+      <div className="fixture-options">
+        <ChoiceGroup value={horizon} onChange={setHorizon} label="Gameweeks" className="wire-segments wire-options">
+          {['3', '5', '8', 'all'].map(value =>
+            <Choice key={value} value={value} label={value === 'all' ? 'All 38' : value + ' GWs'} className="wire-segment" />)}
+        </ChoiceGroup>
+        <ChoiceGroup value={scope} onChange={setScope} label="Teams" className="wire-segments wire-options">
+          <Choice value="all" label="All teams" className="wire-segment" />
+          <Choice value="squad" label="My squad" className="wire-segment" />
+        </ChoiceGroup>
       </div>
-
-      {/* Streamlined FDR Legend & Formula Explainer */}
-      <div className="fixture-legend-bar">
-        <div className="legend-scale-group">
-          <span className="legend-label font-mono">FDR:</span>
-          <div className="legend-items">
-            <div className="legend-chip" title="FDR 1: Very Easy (Home vs promoted / bottom tier)">
-              <span className="legend-fdr-tag font-mono fdr-1">1</span>
-              <span className="legend-text">Very Easy</span>
-            </div>
-            <div className="legend-chip" title="FDR 2: Easy (Home vs lower-half opponent)">
-              <span className="legend-fdr-tag font-mono fdr-2">2</span>
-              <span className="legend-text">Easy</span>
-            </div>
-            <div className="legend-chip" title="FDR 3: Moderate (Mid-table matchup)">
-              <span className="legend-fdr-tag font-mono fdr-3">3</span>
-              <span className="legend-text">Moderate</span>
-            </div>
-            <div className="legend-chip" title="FDR 4: Tough (Away vs top-six)">
-              <span className="legend-fdr-tag font-mono fdr-4">4</span>
-              <span className="legend-text">Tough</span>
-            </div>
-            <div className="legend-chip" title="FDR 5: Very Tough (Away vs title contenders)">
-              <span className="legend-fdr-tag font-mono fdr-5">5</span>
-              <span className="legend-text">Very Tough</span>
-            </div>
-            <div className="legend-chip" title="Blank Gameweek: No fixture scheduled">
-              <span className="legend-fdr-tag font-mono fdr-blank">-</span>
-              <span className="legend-text">Blank</span>
-            </div>
-            <div className="legend-chip" title="Completed Matchday">
-              <span className="legend-fdr-tag font-mono fdr-past">✓</span>
-              <span className="legend-text">Past</span>
-            </div>
-          </div>
-        </div>
-
-        <TelemetryPopover
-          title={`Avg Difficulty = (Σ FDR over next ${effectiveWindow} GWs) / ${effectiveWindow}`}
-          triggerLabel="Avg Difficulty Formula"
-          triggerTitle="Click to view Avg Difficulty formula"
-          triggerIcon={Info}
-          triggerClassName="formula-trigger-btn font-mono"
-          groupClassName="legend-formula-group"
-          popoverClassName="formula-popover-card font-mono"
-        >
-          <p>Sorted ascending: lower score indicates an easier fixture run.</p>
-        </TelemetryPopover>
-      </div>
-
-      {/* Heatmap Matrix Table */}
-      <div className="data-table-container">
-        <div className="table-scroll-wrapper">
-          <table
-            className={`heatmap-table ${horizon !== 'all' ? 'horizon-focused' : 'horizon-all'}`}
-            aria-label="Premier League Fixture Difficulty Table"
-          >
-            <thead>
-              <tr>
-                <th scope="col" className="sticky-col team-col">Team</th>
-                <th scope="col" className="avg-col font-mono" title={`Mathematical average of FDR ratings over the next ${effectiveWindow} gameweeks. Lower score indicates an easier schedule.`}>
-                  Avg Difficulty ({effectiveWindow} GWs)
-                </th>
-                {visibleGws.map(gw => {
-                  const isPast = gw < currentGw;
-                  const isCurrent = gw === currentGw;
-                  return (
-                    <th
-                      key={gw}
-                      scope="col"
-                      className={`gw-col font-mono ${isPast ? 'past-gw-header' : ''} ${isCurrent ? 'current-gw-header' : ''}`}
-                    >
-                      GW{gw}
+      {!fixturesData?.length || !teamsData?.length || !run.length ? <>
+        <p role="status">Fixture schedule unavailable.</p>
+        {onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>}
+      </> : !rows.length ? <p role="status">No squad teams available.</p> : <>
+          <p>FDR 1 easy to 5 hard · H home · A away</p>
+          {run.length > 1 && <p>Biggest swing · ↓ easier · ↑ harder</p>}
+          <p>Average difficulty, GW{run[0]}{run.length > 1 && '–' + run.at(-1)}. Both games count in doubles. Blanks don’t count.</p>
+          <div className="fixture-scroll" key={horizon} tabIndex={0} role="region" aria-label="Fixture schedule">
+            <table className="heatmap-table font-mono" data-window={horizon} aria-label="Fixture difficulty">
+              <thead><tr>
+                <th scope="col">Team · Avg</th>
+                {weeks.map(week => <th key={week} scope="col" aria-current={week === current || undefined}>GW{week}</th>)}
+              </tr></thead>
+              <tbody>
+                {rows.map(({ team, games, avg, swing }) => (
+                  <tr key={team.id}>
+                    <th scope="row">
+                      <strong>{team.name}</strong>
+                      <span>{avg?.toFixed(1) ?? '—'}</span>
+                      {swing?.change ? <span aria-label={'Gets ' + (swing.change < 0 ? 'easier' : 'harder') + ' in GW' + swing.week}>
+                        {swing.change < 0 ? ' ↓' : ' ↑'}{swing.week}
+                      </span> : null}
                     </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {matrix.length === 0 ? (
-                <tr>
-                  <td colSpan={visibleGws.length + 2} style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    Loading fixture schedule &amp; difficulty data...
-                  </td>
-                </tr>
-              ) : (
-                matrix.map((team, idx) => (
-                  <tr key={team.id || team.name}>
-                    <th scope="row" className="sticky-col team-cell" style={{ fontWeight: 'normal', textAlign: 'left' }}>
-                      <span className="rank-num font-mono">{idx + 1}</span>
-                      <span className="team-name">{team.name}</span>
-                    </th>
-                    <td className="avg-cell font-mono">
-                      <span className="table-avg-diff font-mono">
-                        {team.avgDiff.toFixed(2)}
-                      </span>
-                    </td>
-                    {visibleGws.map(gw => {
-                      const f = team.fixtures[gw - 1] || team.fixtures.find(m => m.gw === gw);
-                      if (!f) return <td key={gw} className="fdr-cell" />;
-                      const isInteractive = f.oppShort !== 'BLANK' && Boolean(handleOpen);
-                      const isPast = f.gw < currentGw;
-                      const isCurrent = f.gw === currentGw;
-                      const cellTitle = isInteractive
-                        ? (isPast
-                            ? `Matchday GW${f.gw} (Completed): ${f.home_team} vs ${f.away_team}`
-                            : `Click to view ${f.home_team} vs ${f.away_team} match odds & clean sheet chances (GW${f.gw})`)
-                        : undefined;
-                      return (
-                        <td
-                          key={f.gw}
-                          className={`fdr-cell ${fdrClass(f.diff)} ${isPast ? 'past-gw' : ''} ${isCurrent ? 'current-gw-col' : ''}`}
-                          onClick={() => handleCellClick(f)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              handleCellClick(f);
-                            }
-                          }}
-                          tabIndex={isInteractive ? 0 : undefined}
-                          role={isInteractive ? 'button' : undefined}
-                          style={{ cursor: isInteractive ? 'pointer' : 'default' }}
-                          title={cellTitle}
-                        >
-                          <div className="fdr-cell-content">
-                            <span className="opp-name font-mono">{f.oppShort}</span>
-                            <span className="venue-tag font-mono">{f.isHome ? 'H' : 'A'}</span>
-                          </div>
-                        </td>
-                      );
+                    {weeks.map(week => {
+                      const matches = games[week] ?? [];
+                      return <td key={week} className={week < current ? 'past-week' : undefined}>
+                        {!matches.length && 'Blank'}
+                        {matches.length > 1 && <small>Double</small>}
+                        {matches.map(game =>
+                          <button type="button" key={game.fixture_id ?? game.home_team + game.away_team} className={game.rating ? 'fdr-' + game.rating : undefined}
+                            disabled={!onOpenFixture} onClick={() => onOpenFixture(game)}>
+                            <b>{game.short ?? '—'}</b>
+                            <span>{game.venue} {game.rating ?? '—'}</span>
+                            <span className="sr-only">GW{week} · {game.home_team} vs {game.away_team} · {game.venue === 'H' ? 'Home' : 'Away'} · FDR {game.rating ?? 'unavailable'}</span>
+                          </button>)}
+                      </td>;
                     })}
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>}
     </div>
   );
 }
