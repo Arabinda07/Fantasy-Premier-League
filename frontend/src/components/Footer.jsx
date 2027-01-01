@@ -1,7 +1,6 @@
-import React from 'react';
 import { GithubLogo } from '@phosphor-icons/react';
 
-export default function Footer({ onNavigateTab }) {
+export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
@@ -10,47 +9,6 @@ export default function Footer({ onNavigateTab }) {
         <div className="footer-brand-meta">
           <span className="footer-copyright">© {currentYear} FPL Dugout</span>
         </div>
-
-        {onNavigateTab && (
-          <nav className="footer-nav" aria-label="Footer Quick Navigation">
-            <button
-              type="button"
-              className="footer-nav-link"
-              onClick={() => onNavigateTab('pitch')}
-            >
-              Lineup
-            </button>
-            <button
-              type="button"
-              className="footer-nav-link"
-              onClick={() => onNavigateTab('transfers')}
-            >
-              Planner
-            </button>
-            <button
-              type="button"
-              className="footer-nav-link"
-              onClick={() => onNavigateTab('rivals')}
-            >
-              Rivals
-            </button>
-            <button
-              type="button"
-              className="footer-nav-link"
-              onClick={() => onNavigateTab('fixtures')}
-            >
-              Fixtures
-            </button>
-            <button
-              type="button"
-              className="footer-nav-link"
-              onClick={() => onNavigateTab('vault')}
-            >
-              History
-            </button>
-          </nav>
-        )}
-
         <div className="footer-meta-actions">
           <a
             href="https://github.com/Arabinda07/Fantasy-Premier-League"

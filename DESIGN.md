@@ -257,7 +257,7 @@ The source line identifies a demo or the connected manager and squad week. Show 
 
 Lead with the gameweek, status and IST deadline. If the deadline is unavailable, link to the official check. After the deadline a connected squad is read-only. Label the interactive demo as a replay. Archives show the saved projection or final points and rank. A missed week explains why there is no squad.
 
-Show the plan’s free-transfer assumption or estimate and hit beside the full list of outgoing and incoming players. Review transfers opens the same week’s breakdown. Open Planner keeps the selected week. The impact table compares points after hits, hit cost, remaining bank and next week’s allowance against rolling. Use a dash and explain when the solver supplied no comparable hold projection. The current XI total cannot stand in for that projection.
+Lead with one captain-inclusive projection for the displayed XI. Show the number of moves, hit and bank for the proposed XI. Keep proposed transfers, the free-transfer assumption or estimate, the comparison with rolling and the official FPL reminder together in the supporting column. Review transfers opens the full cost and allowance breakdown. Open Planner keeps the selected week. Explicitly identify unavailable hold projections. Never substitute the current XI total for holding.
 
 ### 5.2 Transfer pairs (`.plan-moves`)
 
@@ -319,8 +319,8 @@ Pair one season-leading point total with a sentence about that season’s leader
 
 ### 5.13 Lineup layout and simulations (`TacticalPitch.jsx`, `lineup.css`)
 
-- The briefing and formation each use a `1.2fr 1fr` grid. At 768px and below, stack the decision, impact, controls, formation, captaincy and bench in that order.
-- Current XI reflects the manager’s picks. Offer Proposed XI only when all 15 players reconcile with the published moves. Show the formation and captain-inclusive projection before hits beside the XI heading.
+- Use a single 1.2fr 1fr grid for the briefing. The projection and formation share the first column. Transfer review, captaincy, bench and checklist follow in the second column and stack below the pitch at 768px and below. Edit lineup reveals goals, chips and swaps. Closing the editor cancels swap selection and keeps applied simulations visible.
+- Current XI reflects the manager’s picks. Offer Proposed XI only when all 15 players reconcile with the published moves. Use the published net projection for the unchanged proposal. After local edits, recalculate the XI including captaincy and subtract a known hit once. Current XI and separate chip squads exclude proposed transfers.
 - Goal previews use the current squad. Triple Captain and Bench Boost rescore the displayed picks. Wildcard and Free Hit show separate squads with fixed armbands. Keep one XI choice keyboard accessible even when a preview clears both selections. Reset clears local edits and chip effects. Never write simulations to the manager’s squad.
 
 ### 5.14 Fixture difficulty and swings (`.fixture-run`)
@@ -342,7 +342,7 @@ Use the native `.plan-reasons` disclosure for evidence for and against a move an
 
 ### 5.17 Forecaster controls (`.forecast-tools`)
 
-Use the shared position choices, player or club search and paginated results. Keep the last measured starter error visible. Expand Forecast accuracy for positional results and outliers. Simulate changes reveals both sensitivity sliders and a further disclosure for the positional assumptions. Distinguish simulated rankings from published points.
+Use the shared position choices, player or club search and paginated results. Keep the latest average miss and week visible in the accuracy disclosure. Expand it for positional results and outliers. Simulate changes reveals both sensitivity sliders and a further disclosure for the positional assumptions. Distinguish simulated rankings from published points.
 
 ### 5.18 Squad comparison (`.duel`)
 
@@ -358,7 +358,7 @@ Place owned players before wider activity. Align buy and sell prices and signed 
 
 ### 5.21 Player projections (`.forecast-player`, `.forecast-points`)
 
-Keep the player and published points on the first line. Show opponent and venue, probability of playing 60 minutes, price, points per £1m, scoring contributions and team news. Keep missing estimates as dashes. Open the shared player report from the row.
+Align rank, player, fixture, estimated chance of 60 minutes, price and published xP in a single scouting button. Keep team news visible in the row in place of a potentially conflicting estimate. On compact screens keep playing time in the player report alongside points per £1m and scoring contributions. Retain missing values as dashes. Simulations retain published xP for comparison.
 
 ### 5.22 Historical Vault (`.vault-team`, `.vault-record`, `.vault-history`)
 
@@ -380,6 +380,12 @@ Keep the official FPL link separate from the local action. When no deadline is a
 - [App](frontend/src/App.jsx) uses a retry button for failed requests and a bottom-end status region for up to three transient notices.
 
 ---
+
+### 5.25 Navigation and hierarchy (Header.jsx, Footer.jsx)
+
+Keep seven desktop destinations. Use muted zinc and medium weight for inactive navigation and cream bold type for the selected destination. The phone navigation keeps Lineup, Plan, Research, Rivals and More at the bottom with safe-area clearance. At enlarged text sizes allow it to flow with content. Research exposes Fixtures, Prices and Forecaster. More opens the archive and settings. The footer contains attribution and the repository link only.
+
+Keep squad identity, stale or mismatched data warnings and the check time visible outside the Vault. Use opaque text tokens for supporting copy and avoid fading entire groups of controls.
 
 ## 6. Motion & Interaction Physics
 

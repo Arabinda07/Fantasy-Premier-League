@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { ChoiceGroup, Choice } from './Controls';
 import { fplPriceInMillions } from '../constants/copyTokens';
+import { getClubShortCode } from '../utils/playerMetadataHelper';
 import '../styles/forecaster.css';
 // Positional baseline rates (league averages per 90)
 const POSITIONAL_BASELINES = {
@@ -8,13 +9,6 @@ const POSITIONAL_BASELINES = {
   DEF: { label: 'Defenders', xG90: 0.05, xA90: 0.08, cleanSheet: 0.30, savePts90: 0.00, bonus90: 0.35 },
   MID: { label: 'Midfielders', xG90: 0.20, xA90: 0.22, cleanSheet: 0.08, savePts90: 0.00, bonus90: 0.45 },
   FWD: { label: 'Forwards', xG90: 0.42, xA90: 0.16, cleanSheet: 0.00, savePts90: 0.00, bonus90: 0.55 },
-};
-
-const factors = {
-  c1_app_1_60: 'Appearance', c2_app_60_plus: '60 minutes', c3_saves: 'Saves',
-  c4_yellow_cards: 'Yellow cards', c5_red_cards: 'Red cards', c6_bonus: 'Bonus',
-  c7_assists: 'Assists', c8_goals: 'Goals', c9_clean_sheets: 'Clean sheets',
-  c10_goals_conceded: 'Goals conceded', c11_defensive_contributions: 'Defensive contributions',
 };
 
 const format = (n, digits = 2) => Number.isFinite(n) ? n.toFixed(digits) : '—';
@@ -69,47 +63,47 @@ function simulate(p, priorMinutes, homeAdvantage) {
 function ForecastRow({ player, simulation, rank, onInspectPlayer }) {
   const price = fplPriceInMillions(player.now_cost ?? player.cost);
   const points = player.expected_points;
-  const opponent = player.fixture_count === 0 ? 'Blank' : player.fixture_opponent;
+  const opponent = player.fixture_opponent;
   const venue = player.fixture_venue ? ' (' + player.fixture_venue + ')' : '';
   const chance = probability(player.p_60_plus) ? Math.round(player.p_60_plus * 100) + '%' : '—';
-  const reasons = Object.keys(factors)
-    .filter(key => Number.isFinite(player[key]) && Math.abs(player[key]) >= 0.05)
-    .sort((a, b) => Math.abs(player[b]) - Math.abs(player[a]))
-    .slice(0, 3);
+  const warning = player.news || { i: 'Injured', d: 'Doubtful', s: 'Suspended', u: 'Unavailable' }[player.status];
+  const special = player.fixture_count === 0 ? 'Blank' : player.fixture_count > 1 ? 'Double' : null;
   return (
     <li>
-      <button type="button" disabled={!onInspectPlayer} onClick={() => onInspectPlayer(player)}>
+      <button type="button" className="forecast-row" disabled={!onInspectPlayer} aria-haspopup="dialog"
+        onClick={() => onInspectPlayer(player)}>
+        <span className="font-mono forecast-rank">{rank}</span>
         <span className="forecast-player">
-          <span className="font-mono">{rank}</span>
-          <span><strong>{player.web_name}</strong> {[player.position, player.team].filter(Boolean).join(' · ')}</span>
+          <strong>{player.web_name}</strong>
+          <span>{[player.position, player.team].filter(Boolean).join(' · ')}</span>
         </span>
-        <strong className="forecast-points">{format(points, 1)} pts</strong>
-        <span>{opponent ? opponent + venue : 'Fixture unavailable'}</span>
-        <span className="font-mono">{chance} <span>60+ min</span></span>
-        <span className="font-mono">{price ? '£' + format(price, 1) + 'm' : '—'}</span>
-        <span className="font-mono">{price && Number.isFinite(points) ? format(points / price) : '—'} <span>pts/£m</span></span>
+        <span className="forecast-fixture">
+          {special ?? (opponent ? <>
+            <span aria-hidden="true">{getClubShortCode(opponent) + venue}</span>
+            <span className="sr-only">{opponent + venue}</span>
+          </> : '—')}
+        </span>
+        <span className="forecast-minutes font-mono">{warning ? '—' : <>{chance}<span className="sr-only"> chance of 60+ minutes</span></>}</span>
+        <span className="font-mono">{price ? '£' + format(price, 1) + 'm' : '-'}</span>
+        <strong className="forecast-points">{format(points, 1)}<span className="sr-only"> pts</span></strong>
+        {warning && <span className="forecast-news">{warning}</span>}
       </button>
-      {simulation ? (
-        <p>What-if <b>{format(simulation.dynamicXp, 1)} pts</b> · Goals per 90 <b>{format(simulation.bayesXg)}</b> · Assists per 90 <b>{format(simulation.bayesXa)}</b> · Recent form <b>{format(simulation.shrinkageWeight * 100, 0)}%</b></p>
-      ) : (
-        <p>{reasons.map((key, index) => <span key={key}>{factors[key]} <b>{format(player[key], 1)}<span className={index ? 'sr-only' : undefined}> pts</span></b></span>)}</p>
-      )}
-      {player.news && <p>{player.news}</p>}
+      {simulation && <p>Simulation <b>{format(simulation.dynamicXp, 1)} pts</b> · Goals per 90 <b>{format(simulation.bayesXg)}</b> · Assists per 90 <b>{format(simulation.bayesXa)}</b> · Recent form <b>{format(simulation.shrinkageWeight * 100, 0)}%</b></p>}
     </li>
   );
 }
 
 function Reliability({ accuracy }) {
   return (
-    <div>
-      <p>{accuracy.evaluated_gw && <>GW{accuracy.evaluated_gw} · </>}
-        {Number.isFinite(accuracy.starters_mae)
-          ? <>Typical miss <b>{format(accuracy.starters_mae)} pts</b></>
-          : 'Last week’s accuracy unknown.'}</p>
+    <div className="forecast-accuracy">
       <details>
-        <summary>How close last week was</summary>
-        <p>Ranking match <b>{format(accuracy.rank_correlation, 3)}</b> (1 = perfect) · Bigger misses count more <b>{format(accuracy.overall_rmse)} pts</b>.</p>
-        <p>Clean sheet miss <b>{format(accuracy.brier_score_cs, 3)}</b> (lower is better).</p>
+        <summary>{accuracy.evaluated_gw && <>GW{accuracy.evaluated_gw} · </>}
+          {Number.isFinite(accuracy.starters_mae)
+            ? <>Average miss <b>{format(accuracy.starters_mae)} pts</b></>
+            : 'Starter accuracy unavailable'}</summary>
+        <p>Forecast accuracy for starters</p>
+        <p>Ranking agreement <b>{format(accuracy.rank_correlation, 3)}</b> (1 is a perfect match). Error weighted towards bigger misses <b>{format(accuracy.overall_rmse)} pts</b>.</p>
+        <p>Clean sheet probability error <b>{format(accuracy.brier_score_cs, 3)}</b> (lower is better).</p>
         {accuracy.positional?.map(p => (
           <p key={p.pos}><strong>{p.pos}</strong> · {p.count} starters · {(p.status ?? '').toLowerCase().replaceAll('_', ' ')}<br />
             Average miss <b>{format(p.mae)}</b> · Bigger misses <b>{format(p.rmse)}</b> · Expected <b>{format(p.meanPred)}</b> · Actual <b>{format(p.meanAct)}</b> · Difference <b>{format(p.bias)}</b></p>
@@ -177,6 +171,10 @@ export default function ComponentStudio({ players = [], onInspectPlayer, accurac
           </details>
         </details>
       </div>
+      {results.length > 0 && <div className="forecast-row forecast-labels" aria-hidden="true">
+        <span>#</span><span>Player</span><span>Fixture</span><span className="forecast-minutes">60+ min</span>
+        <span>Price</span><span>xP</span>
+      </div>}
       <ol start={start + 1}>
         {results.slice(start, start + size).map(({ player, simulation }, i) =>
           <ForecastRow key={player.player_code ?? player.id ?? player.web_name} player={player} simulation={simulation} rank={start + i + 1} onInspectPlayer={onInspectPlayer} />)}

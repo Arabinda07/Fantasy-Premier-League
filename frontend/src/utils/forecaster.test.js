@@ -13,13 +13,17 @@ try {
   ];
   const html = renderToStaticMarkup(createElement(Forecaster, { players, accuracy: {} }));
   assert.match(html, /Keeper.*7\.8.*Missing/s);
-  for (const text of ['£5.0m', '1.56', 'Arsenal (H)', '92%', 'Saves', 'Fitness test']) assert.ok(html.includes(text), text);
+  for (const text of ['£5.0m', 'Arsenal (H)', 'ARS (H)', 'Fitness test']) assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html.slice(html.indexOf('<ol')), /1\.56|Saves|92%/);
+  const { default: Inspector } = await vite.ssrLoadModule('/src/components/PlayerDNAInspector.jsx');
+  const report = renderToStaticMarkup(createElement(Inspector, { player: players[1], gameweek: 7 }));
+  for (const text of ['1.56', 'Saves', '92%', 'Minutes are estimates']) assert.ok(report.includes(text), text);
   assert.doesNotMatch(html, /NaN|£0\.0m|Infinity/);
   const partial = renderToStaticMarkup(createElement(Forecaster, {
     players: [players[0], { player_code: 3, web_name: 'Blank', fixture_count: 0, expected_points: 0, p_60_plus: 0 }],
     accuracy: { evaluated_gw: 17, starters_mae: 1.67 },
   }));
-  assert.match(partial, /GW17.*1\.67 pts.*Blank.*0\.0 pts.*0%.*Missing/s);
+  assert.match(partial, /GW17.*1\.67 pts.*Blank.*0%.*0\.0.*Missing/s);
   assert.doesNotMatch(partial, /82%|NaN|Infinity|£0\.0m/);
   assert.match(renderToStaticMarkup(createElement(Forecaster)), /Player forecasts unavailable/);
 } finally {

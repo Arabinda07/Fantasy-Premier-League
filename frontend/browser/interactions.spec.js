@@ -1,4 +1,5 @@
-import { test, expect } from './fixture.js';
+import { readFileSync } from 'node:fs';
+import { test, expect, gw } from './fixture.js';
 
 test('normal motion gives the dialog a short exit and restores focus', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -57,6 +58,7 @@ test('mobile menu returns focus on Escape and after settings close', async ({ pa
 
 test('swap feedback, cancellation and captain exchange', async ({ page }) => {
   await page.goto('/#lineup');
+  await page.getByRole('button', { name: 'Edit lineup' }).press('Enter');
   const swap = page.getByRole('button', { name: 'Try swaps' });
   await swap.press('Enter');
   const keeper = page.locator('.xi-row .xi-pick').first();
@@ -76,4 +78,53 @@ test('swap feedback, cancellation and captain exchange', async ({ page }) => {
   await captain.selectOption(await vice.inputValue());
   await expect(vice).toHaveValue(former);
   await expect(page.locator('[aria-labelledby="armbands-title"] [role=status]')).toContainText(await captain.locator(':checked').innerText());
+});
+
+test('the mobile XI and six forecast rows fit above navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#lineup');
+  const nav = page.locator('.mobile-links');
+  const picks = page.locator('.xi-formation .xi-pick');
+  await expect(picks).toHaveCount(11);
+  await page.evaluate(() => document.fonts.ready);
+  const top = (await nav.boundingBox()).y;
+  expect((await picks.first().boundingBox()).y).toBeLessThan(300);
+  const forwards = await picks.last().boundingBox();
+  expect(forwards.y + forwards.height).toBeLessThan(top);
+  await expect(page.locator('#edit-xi')).toBeHidden();
+  await nav.getByText('Research').click();
+  await page.locator('.research-links').getByText('Forecasts').click();
+  const sixth = page.locator('.forecast li button').nth(5);
+  await expect(sixth).toBeVisible();
+  const result = await sixth.boundingBox();
+  expect(result.y + result.height).toBeLessThan(top);
+  await sixth.click();
+  await expect(page.getByRole('dialog')).toContainText('Points per £1m');
+  await page.keyboard.press('Escape');
+  await expect(sixth).toBeFocused();
+});
+
+test('the headline applies a hit once and follows the selected team and chip', async ({ page }) => {
+  const data = JSON.parse(readFileSync(new URL(`../public/data/live_matchday_gw${gw}.json`, import.meta.url)));
+  // Exercise a four-point hit even when this week's published plan has none.
+  for (const plan of [data.multi_horizon_plan, data.multi_horizon_roadmap]) {
+    Object.assign(plan[0], { hits_taken: 1, net_xp: 59.3 });
+  }
+  const xi = data.recommended_starters;
+  const triple = xi.reduce((sum, p) => sum + p.expected_points, 0)
+    + 2 * xi.find(p => p.is_captain).expected_points - 4;
+  await page.route(`**/live_matchday_gw${gw}.json*`, route => route.fulfill({ json: data }));
+  await page.goto('/#lineup');
+  const headline = page.locator('#xi-title');
+  await expect(headline).toContainText('59.3');
+  await page.getByRole('radio', { name: 'Current XI' }).click();
+  await expect(headline).toContainText('Current XI');
+  await expect(page.locator('.plan-facts')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Proposed XI' }).click();
+  await page.getByRole('button', { name: 'Edit lineup' }).click();
+  await page.getByRole('combobox', { name: 'Chip', exact: true }).selectOption('3xc');
+  await expect(page.locator('.briefing header')).toContainText('Simulation');
+  await expect(headline).toContainText(triple.toFixed(1));
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(headline).toContainText('59.3');
 });

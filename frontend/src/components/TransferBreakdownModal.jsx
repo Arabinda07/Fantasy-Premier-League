@@ -41,6 +41,7 @@ export function PlanSummary({ week, synced, onCompare, selection, replay, player
         {moves.length ? <details className="plan-reasons">
           <summary>{replay ? 'Plan vs hold' : 'Now or wait?'}</summary>
           {players && moves.map(move => <MoveEvidence key={move.out} move={move} players={players} />)}
+          {week.gw < 38 && before != null && <p>Holding leaves <b className="font-mono">{Math.min(5, before + 1)}</b> free {before === 0 ? 'transfer' : 'transfers'} next week.</p>}
           {hit > 0 ? <p>Waiting avoids the hit.</p>
             : replay && <p>Team totals depend on starters and captain.</p>}
         </details> : !capped && week.gw < 38 && next > before && before != null &&

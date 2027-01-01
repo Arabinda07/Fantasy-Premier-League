@@ -499,10 +499,7 @@ function AppContent({ initialMatchday, activeTab, params }) {
         {notices.map(({ body }, index) => <div key={index}>{body}</div>)}
       </div>
 
-      {/* Institutional Footer Navigation */}
-      <Footer
-        onNavigateTab={handleTabChange}
-      />
+      <Footer />
     </div>
   );
 }

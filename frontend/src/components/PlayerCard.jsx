@@ -23,7 +23,7 @@ export default function PlayerCard({ player, onSelect, onFixture, selected, swap
         {slot && <span className="xi-slot font-mono">{slot}</span>}
         <span className="xi-name">
           <strong>{name}</strong>
-          <small>{[swapping && selected && 'Selected', role, change, !completed && !stale && risk].filter(Boolean).join(' · ')}</small>
+          <small className={risk ? 'xi-warning' : undefined}>{[swapping && selected && 'Selected', role, change, !completed && !stale && risk].filter(Boolean).join(' · ')}</small>
         </span>
         <span className="xi-points font-mono">
           {mult > 1 && <small>×{mult} </small>}{score}

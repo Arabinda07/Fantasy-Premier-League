@@ -1,5 +1,5 @@
 import { Dialog, Loading } from './Controls';
-import { formatFplPrice } from '../constants/copyTokens';
+import { formatFplPrice, fplPriceInMillions } from '../constants/copyTokens';
 import { matchForecast } from '../utils/matchForecast';
 
 const percent = value => Number.isFinite(value) ? Math.round(100 * value) + '%' : '—';
@@ -13,6 +13,7 @@ function Stats({ rows }) {
 
 function Forecast({ player: p, week, fixtures, fixturesData }) {
   const xp = p.dynamicXp ?? p.expected_points;
+  const cost = fplPriceInMillions(p.now_cost ?? p.cost);
   const involvesClub = f => f.home_team === p.team || f.away_team === p.team;
   const matches = (fixturesData ?? []).filter(f => involvesClub(f) && f.event >= week)
     .sort((a, b) => a.event - b.event || (a.kickoff_time ?? '').localeCompare(b.kickoff_time ?? ''));
@@ -41,12 +42,14 @@ function Forecast({ player: p, week, fixtures, fixturesData }) {
     <Stats rows={[
       ['Expected points', Number.isFinite(xp) ? xp.toFixed(1) : '—'],
       ...(Number.isFinite(p.floor_p10) && Number.isFinite(p.ceiling_p90) ?
-        [['Likely range', p.floor_p10.toFixed(1) + ' to ' + p.ceiling_p90.toFixed(1)]] : []),
-      ['Start chance', percent(p.p_start)],
-      ['60+ min chance', percent(p.p_mins_60 ?? p.p_60_plus)],
+        [['Middle 80% of outcomes', p.floor_p10.toFixed(1) + ' to ' + p.ceiling_p90.toFixed(1)]] : []),
+      ...(cost && Number.isFinite(xp) ? [['Points per £1m', (xp / cost).toFixed(2)]] : []),
+      ['Estimated chance of starting', percent(p.p_start)],
+      ['Estimated chance of 60+ minutes', percent(p.p_mins_60 ?? p.p_60_plus)],
     ]} />
     <p>{status ?? 'Availability unconfirmed'}{p.news && ' · ' + p.news}</p>
-    <h3>Fixtures</h3>
+    {p.news && <p>Minutes are estimates. Check the latest team news before you pick.</p>}
+    <h3>Upcoming fixtures</h3>
     {p.fixture_count === 0 && <p>No fixture this week.</p>}
     {matches.slice(0, 3).map(f => {
       const home = p.team === f.home_team;
