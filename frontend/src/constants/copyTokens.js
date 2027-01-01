@@ -348,6 +348,10 @@ export function formatFplPrice(val) {
   return (fplPriceInMillions(val) ?? 0).toFixed(1);
 }
 
+export const RIVAL_COPY = {
+  swing: 'Your unique picks minus theirs, including benches. No captain bonus.',
+};
+
 export const PLAN_COPY = {
   confirm: 'Confirm changes on official FPL',
   replay: 'Demo replay · Deadline passed',

@@ -128,3 +128,26 @@ test('the headline applies a hit once and follows the selected team and chip', a
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(headline).toContainText('59.3');
 });
+
+test('Fixtures keeps the selected week in view and explains the average on demand', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#fixtures');
+  const help = page.locator('.fixture-guide summary');
+  const rule = page.getByText(/Both games count in a double/);
+  await expect(help).toBeVisible();
+  await expect(rule).toBeHidden();
+  await help.press('Enter');
+  await expect(rule).toBeVisible();
+  await help.press('Enter');
+  await page.getByRole('radio', { name: 'All 38' }).click();
+  const table = page.getByRole('table', { name: 'Fixture difficulty' });
+  const selected = table.locator('th[aria-current]');
+  await expect(selected).toHaveText('GW' + gw);
+  const team = await table.locator('th').first().boundingBox();
+  const week = await selected.boundingBox();
+  expect(week.x).toBeGreaterThanOrEqual(team.x + team.width - 1);
+  expect(week.x + week.width).toBeLessThanOrEqual(390);
+  await expect(table.getByRole('columnheader')).toHaveCount(39);
+  await page.getByRole('radio', { name: '3 GWs' }).click();
+  await expect(table.getByRole('columnheader')).toHaveCount(1 + Math.min(3, 39 - gw));
+});

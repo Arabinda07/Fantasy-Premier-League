@@ -7,9 +7,23 @@
 }
 .prices p, .prices small, .prices div.price-row { color: var(--text-muted); margin: 0; }
 .prices h1 { font-size: clamp(var(--text-command), 3.5vw, 3rem); line-height: 1.2; letter-spacing: -.02em; margin: var(--space-4) 0; }
-.prices h2 { font-size: var(--text-command); margin: 0 0 var(--space-5); }
+.price-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-9);
+  margin-top: var(--space-6);
+}
+.price-views button {
+  min-height: 44px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.price-views button[aria-checked=true], .price-views button:hover { color: var(--text-primary); }
+.price-views button[aria-checked=true] { font-weight: 800; }
 .prices h3 { margin: 0 0 var(--space-4); }
-.prices section { margin-top: var(--space-10); }
+.prices section { margin-top: var(--space-4); }
+.prices div.price-row { padding-block: 0; align-items: center; }
+.prices div.price-row small { font-size: var(--text-sm); }
 .prices p b, .prices button:hover small { color: var(--text-primary); }
 .prices small { display: block; font-size: var(--text-base); font-weight: 500; }
 .price-moves {
@@ -43,9 +57,14 @@
 .prices .price-row > :first-child, .market-lists b { text-align: left; }
 .market-lists button { grid-template-columns: minmax(0, 1fr) 5rem 6rem; }
 @media (max-width: 600px) {
-  .prices section { margin-top: var(--space-9); }
-  .prices h2 { font-size: var(--text-2xl); }
-  .prices .price-row { grid-template-columns: minmax(0, 1fr) 3.35rem 3.35rem 4.7rem; gap: var(--space-2); }
+  .wire.prices { margin-top: var(--space-4); }
+  .prices header p, .price-views button { font-size: var(--text-md); }
+  .prices h1 { margin-block: var(--space-2); }
+  .price-views { justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+  .prices section { margin-top: var(--space-2); }
+  .prices .price-row { padding-block: var(--space-3); }
+  .prices div.price-row { min-height: 32px; }
+  .prices .price-row { grid-template-columns: minmax(0, 1fr) 3.35rem 4rem 4.7rem; gap: var(--space-2); }
   .prices .price-row, .prices div.price-row { font-size: var(--text-base); }
   .prices .price-row b { font-size: var(--text-md); }
   .prices small { font-size: var(--text-sm); }

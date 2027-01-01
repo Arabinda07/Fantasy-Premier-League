@@ -42,6 +42,7 @@ try {
     });
     assert.match(html, />0%</);
     assert.match(html, />31%</);
+    assert.match(html, /Clean sheet chance.*<details><summary>Expected goals and scoring chances.*Both teams to score.*<details><summary>Score probabilities/s);
     assert.match(html, /<td>—<\/td><td>12\.3%<\/td>/);
     assert.doesNotMatch(html, /NaN|undefined/);
   });

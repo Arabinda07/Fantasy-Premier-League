@@ -49,7 +49,7 @@ export default function FixtureProbabilityDrawer({ isOpen, onClose, fixtureData,
           </button>
         </div>
         {!fixture ? <p>No forecast available.</p> : <>
-          <dl className="match-outcomes">
+          <dl className="match-outcomes" aria-label="Match result chances">
             {[[home, fixture.home_win_prob], ['Draw', fixture.draw_prob], [away, fixture.away_win_prob]].map(([name, probability]) =>
               <div key={name}><dt>{name}</dt><dd className="font-mono">{percent(probability)}</dd></div>)}
           </dl>
@@ -58,13 +58,15 @@ export default function FixtureProbabilityDrawer({ isOpen, onClose, fixtureData,
             <div><dt>{home}</dt><dd className="font-mono">{percent(fixture.home_cs_prob)}</dd></div>
             <div><dt>{away}</dt><dd className="font-mono">{percent(fixture.away_cs_prob)}</dd></div>
           </dl>
-          <h3>Expected goals</h3>
-          <dl className="scout-stats">
-            <div><dt>{home}</dt><dd className="font-mono">{goals(fixture.expected_home_goals)}</dd></div>
-            <div><dt>{away}</dt><dd className="font-mono">{goals(fixture.expected_away_goals)}</dd></div>
-            <div><dt>Both teams to score</dt><dd className="font-mono">{percent(fixture.btts_prob)}</dd></div>
-            <div><dt>3+ goals</dt><dd className="font-mono">{percent(fixture.over_2_5_prob)}</dd></div>
-          </dl>
+          <details>
+            <summary>Expected goals and scoring chances</summary>
+            <dl className="scout-stats">
+              <div><dt>{home}</dt><dd className="font-mono">{goals(fixture.expected_home_goals)}</dd></div>
+              <div><dt>{away}</dt><dd className="font-mono">{goals(fixture.expected_away_goals)}</dd></div>
+              <div><dt>Both teams to score</dt><dd className="font-mono">{percent(fixture.btts_prob)}</dd></div>
+              <div><dt>3+ goals</dt><dd className="font-mono">{percent(fixture.over_2_5_prob)}</dd></div>
+            </dl>
+          </details>
           <ScoreMatrix scores={fixture.most_likely_scorelines ?? []} />
         </>}
       </div>

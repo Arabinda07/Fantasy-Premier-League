@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ChoiceGroup, Choice } from './Controls';
 import { NAV_TABS } from '../constants/copyTokens';
 import '../styles/fixtures.css';
@@ -43,6 +43,14 @@ export default function FixtureHeatmap({ fixturesData, teamsData, selectedGw, on
   const season = Array.from({ length: 38 }, (_, i) => i + 1);
   const run = season.slice(current - 1, current - 1 + (horizon === 'all' ? 5 : Number(horizon)));
   const weeks = horizon === 'all' ? season : run;
+  const alignWeek = useCallback(node => {
+    if (!node || horizon !== 'all') return;
+    const selected = node.querySelector('th[aria-current]');
+    const team = node.querySelector('th');
+    if (selected && team) {
+      node.scrollLeft += selected.getBoundingClientRect().left - team.getBoundingClientRect().right;
+    }
+  }, [horizon]);
   const clubs = new Set([...(squad?.starters ?? []), ...(squad?.bench ?? [])].map(p => p.team));
   const teams = Object.fromEntries((teamsData ?? []).map(t => [t.id, t]));
   const rows = Object.values(teams)
@@ -67,10 +75,16 @@ export default function FixtureHeatmap({ fixturesData, teamsData, selectedGw, on
         <p role="status">Fixtures unavailable.</p>
         {onRetry && <button type="button" className="wire-link" onClick={onRetry}>Retry</button>}
       </> : !rows.length ? <p role="status">No squad teams available.</p> : <>
-          <p>FDR 1 easy – 5 hard · H home · A away</p>
-          {run.length > 1 && <p>Biggest swing · ↓ easier · ↑ harder</p>}
-          <p>Average per match · GW{run[0]}{run.length > 1 && '–' + run.at(-1)} · Doubles count both games · Blanks don’t count</p>
-          <div className="fixture-scroll" key={horizon} tabIndex={0} role="region" aria-label="Fixture schedule">
+          <div className="fixture-guide">
+            <p>Average difficulty <span className="font-mono">GW{run[0]}{run.length > 1 && '-' + run.at(-1)}</span></p>
+            <details>
+              <summary>Reading the table</summary>
+              <p>1 is easiest, 5 hardest. H means home and A means away.</p>
+              {run.length > 1 && <p>Arrows mark the biggest change between consecutive weeks. ↓ means easier and ↑ means harder.</p>}
+              <p>Both games count in a double. Blanks and unrated games are left out.</p>
+            </details>
+          </div>
+          <div className="fixture-scroll" ref={alignWeek} key={horizon + current} tabIndex={0} role="region" aria-label="Fixture schedule">
             <table className="heatmap-table font-mono" data-window={horizon} aria-label="Fixture difficulty">
               <thead><tr>
                 <th scope="col">Team · Avg</th>

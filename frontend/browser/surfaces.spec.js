@@ -91,7 +91,18 @@ for (const width of [360, 390, 768, 1440, 320]) {
           await expect(page.locator('.player-finder')).toHaveCount(0);
           if (width === 390) expect((await page.locator('.plan-moves, .plan-hold').boundingBox()).y).toBeLessThan(350);
         }
+        if (tab === 'market') {
+          const first = page.locator('button.price-row').first();
+          await expect(first).toBeVisible();
+          if (width === 390) expect((await first.boundingBox()).y).toBeLessThan(350);
+        }
         await inspect(tab);
+        if (tab === 'market') {
+          for (const name of ['Transfer targets', 'Market']) {
+            await page.getByRole('radio', { name, exact: true }).click();
+            await inspect(name === 'Market' ? 'demand' : 'targets');
+          }
+        }
         for (const [name, selector] of Object.entries(dialogs)) {
           if (tab !== (name === 'history' ? 'vault' : 'lineup')) continue;
           const trigger = page.locator(selector).first();
@@ -101,6 +112,18 @@ for (const width of [360, 390, 768, 1440, 320]) {
           await expect(dialog).toHaveAccessibleName(/.+/);
           if (name === 'player') await expect(dialog.getByText(/GW19/).first()).toBeVisible();
           await inspect(name);
+          if (name === 'match' && width === 360) {
+            const goals = dialog.getByText('Both teams to score');
+            const toggle = dialog.getByText('Expected goals and scoring chances');
+            await expect(dialog.locator('.match-outcomes')).toBeInViewport({ ratio: 1 });
+            await expect(dialog.locator('.scout-stats').first()).toBeInViewport({ ratio: 1 });
+            await expect(goals).toBeHidden();
+            await toggle.press('Enter');
+            await expect(goals).toBeVisible();
+            await expect(dialog.getByRole('table')).toHaveCount(0);
+            await toggle.press('Enter');
+            await expect(goals).toBeHidden();
+          }
           if (enlarged) {
             for (const summary of await dialog.locator('summary').all()) await summary.click();
             await page.setViewportSize({ width, height: 440 });

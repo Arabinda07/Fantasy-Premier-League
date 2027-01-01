@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import '../styles/market.css';
+import { Choice, ChoiceGroup } from './Controls';
 import { PLAN_COPY } from '../constants/copyTokens';
 import { currentLineup } from '../utils/lineup';
 import { playerMarket } from '../utils/playerComparison';
@@ -13,6 +14,7 @@ const net = p => Number.isFinite(p.price_net_velocity) ? p.price_net_velocity :
 const activity = p => net(p)?.toLocaleString('en-GB', { signDisplay: 'exceptZero' }) ?? '—';
 
 export default function MarketVelocityTicker({ allPlayers = [], liveData, week, onInspectPlayer, onRetry }) {
+  const [view, setView] = useState('squad');
   const [now] = useState(Date.now);
   const { gameweek, manager_profile: profile, synced } = liveData;
   const { ready, passed } = useDeadline(liveData, Boolean(week && synced));
@@ -24,10 +26,14 @@ export default function MarketVelocityTicker({ allPlayers = [], liveData, week, 
   const date = allPlayers[0]?.price_date;
   const dated = Number.isFinite(Date.parse(date)) && allPlayers.every(p => p.price_date === date);
   const stale = dated && now - Date.parse(date) > 48 * 60 * 60 * 1000;
-  const plan = sameWeek && (!synced || (ready && !passed)) ? week : null;
+  const plan = sameWeek && week?.gw === gameweek && (!synced || (ready && !passed)) ? week : null;
   const margin = plan?.bank;
   const after = Number.isFinite(margin) ? (Math.round(margin * 10) - 1) / 10 : null;
-  const estimated = owned.some(row => row.estimated && row.sellingPrice != null);
+  const sales = owned.filter(row => row.sellingPrice != null);
+  const allEstimated = sales.length > 0 && sales.every(row => row.estimated);
+  const active = sameWeek ? view : 'market';
+  const status = plan ? 'No transfers planned.' : passed ? 'Deadline passed.' :
+    week && synced && !ready ? 'Checking deadline…' : PLAN_COPY.unavailable;
 
   function price(name, selling) {
     const rows = (selling ? owned : market).filter(row => row.player.web_name === name && (selling || row.uniqueName));
@@ -45,37 +51,42 @@ export default function MarketVelocityTicker({ allPlayers = [], liveData, week, 
       {!sameWeek ? <h1>Squad prices unavailable for GW{gameweek}</h1> : <>
         <h1><span className="font-mono">{money(plan?.moves.length ? margin : profile?.bank)}</span>
           {plan?.moves.length ? ' after transfers' : ' in bank'}</h1>
-        {plan?.moves.length ? <>
-          {after != null ? <p>If a target rises <b className="font-mono">£0.1m</b> ·{' '}
+        {plan?.moves.length ? (
+          after != null ? <p>If a target rises <b className="font-mono">£0.1m</b> ·{' '}
             <b className="font-mono">{after < 0 ? money(-after) + ' short' : money(after) + ' left'}</b></p>
-            : <p>Remaining bank unavailable.</p>}
-          <div className="price-moves">
-            <span>Sell</span><span aria-hidden="true" /><span>Buy</span>
-            {plan.moves.map(move => <div key={move.out}>
-              {price(move.out, true)}<span aria-hidden="true">→</span>{price(move.in, false)}
-            </div>)}
-          </div>
-          <p>GW{gameweek} · Starting bank <span className="font-mono">{money(profile?.bank)}</span></p>
-        </> : <p>{plan ? 'No transfers planned.' : passed ? 'Deadline passed.' :
-          week && synced && !ready ? 'Checking deadline…' : PLAN_COPY.unavailable}</p>}
+            : <p>Remaining bank unavailable.</p>
+        ) : active !== 'targets' && <p>{status}</p>}
       </>}
-      {estimated && <p>Check estimated selling prices on FPL.</p>}
     </header>
-    {sameWeek && <section>
-      <h2>Your squad</h2>
+    {sameWeek && <ChoiceGroup className="price-views" label="Price view" value={active} onChange={setView}>
+      <Choice value="squad" label="Your squad" />
+      <Choice value="targets" label="Transfer targets" />
+      <Choice value="market" label="Market" />
+    </ChoiceGroup>}
+    {active === 'squad' && <section aria-label="Your squad">
       {!owned.length ? <p role="status">Squad prices unavailable.</p> : <>
-        <div className="price-row"><span>Player</span><span>Buy</span><span>Sell</span><span>Transfers</span></div>
+        <div className="price-row"><span>Player</span><span>Buy</span><span>Sell{allEstimated && <small>estimated</small>}</span><span>Transfers</span></div>
         {owned.map(({ player, code, price, sellingPrice, estimated }) =>
           <button key={code} className="price-row" type="button" onClick={() => onInspectPlayer(player)}>
             <b>{player.web_name}<small>{player.team}</small></b>
-            <span className="font-mono">{money(price)}</span>
-            <span className="font-mono">{money(sellingPrice)}{estimated && sellingPrice != null && <small>est.</small>}</span>
-            <span className="font-mono">{activity(player)}</span>
+            <span className="font-mono"><span className="sr-only">Buy </span>{money(price)}</span>
+            <span className="font-mono"><span className="sr-only">{allEstimated && sellingPrice != null ? 'Estimated sell ' : 'Sell '}</span>{money(sellingPrice)}{!allEstimated && estimated && sellingPrice != null && <small>est.</small>}</span>
+            <span className="font-mono"><span className="sr-only">Net moves </span>{activity(player)}</span>
           </button>)}
       </>}
     </section>}
-    <section>
-      <h2>Market activity</h2>
+    {active === 'targets' && <section aria-label="Transfer targets">
+      {plan?.moves.length ? <>
+        <div className="price-moves">
+          <span>Sell</span><span aria-hidden="true" /><span>Buy</span>
+          {plan.moves.map(move => <div key={move.out}>
+            {price(move.out, true)}<span aria-hidden="true">→</span>{price(move.in, false)}
+          </div>)}
+        </div>
+        <p>GW{gameweek} · Starting bank <span className="font-mono">{money(profile?.bank)}</span></p>
+      </> : <p role="status">{status}</p>}
+    </section>}
+    {active === 'market' && <section aria-label="Market activity">
       {!prices.length ? <>
         <p role="status">Transfer data unavailable.</p>
         <button type="button" className="wire-link" onClick={onRetry}>Retry</button>
@@ -98,6 +109,6 @@ export default function MarketVelocityTicker({ allPlayers = [], liveData, week, 
           })}
         </div>
       </>}
-    </section>
+    </section>}
   </div>;
 }

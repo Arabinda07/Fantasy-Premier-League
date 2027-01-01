@@ -98,7 +98,27 @@ test('a manager can see where to confirm moves from the opening briefing', async
   expect(Math.abs(placeholder.y - heading.y)).toBeLessThan(16);
   await expect(page.locator('.briefing')).toContainText('Hold points unavailable');
   const captain = await page.locator('.armband select').first().locator(':checked').innerText();
-  await expect(page.locator('.briefing')).toContainText('Plan captain · ' + captain);
+  await expect(page.locator('.briefing')).toContainText('Captain ' + captain + ', vice-captain');
+  await page.getByRole('radio', { name: 'Current XI' }).click();
+  await expect(page.locator('.briefing')).toContainText('Proposed captain · ' + captain);
+});
+
+test('Prices separates the squad, proposed moves and market demand', async ({ page }) => {
+  const report = page.waitForResponse('**/live_matchday_gw' + gw + '.json');
+  await page.goto('/#market');
+  const target = (await (await report).json()).multi_horizon_roadmap[0].transfers_in[0];
+  const squad = page.getByRole('radio', { name: 'Your squad' });
+  await expect(page.locator('button.price-row')).toHaveCount(15);
+  await expect(page.locator('.price-moves, .market-lists')).toHaveCount(0);
+  await squad.press('ArrowRight');
+  await expect(page.locator('.price-moves')).toContainText(target);
+  await expect(page.locator('button.price-row')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Transfer targets' }).press('ArrowRight');
+  await expect(page.locator('.market-lists')).toContainText('Most bought');
+  await expect(page.locator('.market-lists')).toContainText('Most sold');
+  await expect(page.locator('.price-moves')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Market', exact: true }).press('Home');
+  await expect(squad).toBeChecked();
 });
 
 test('Planner explains both sides of a move without inventing a plan gain', async ({ page }) => {

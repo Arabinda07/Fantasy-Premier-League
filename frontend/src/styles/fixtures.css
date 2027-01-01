@@ -10,6 +10,10 @@
 .fixture-options button { min-height: 44px; min-width: 44px; }
 .scouting { overflow-wrap: anywhere; }
 .fixture-run p, .match-preview p { color: var(--text-muted); font-size: var(--text-md); line-height: 1.6; }
+.fixture-guide { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-4); }
+.fixture-guide p { margin: 0; }
+.fixture-guide details[open] { flex-basis: 100%; }
+.fixture-guide summary { min-height: 44px; line-height: 1.5; padding-block: var(--space-3); cursor: pointer; font-weight: 600; }
 .fixture-scroll { overflow-x: auto; margin-top: var(--space-6); scroll-padding-left: 10rem; }
 .heatmap-table {
   width: 100%;

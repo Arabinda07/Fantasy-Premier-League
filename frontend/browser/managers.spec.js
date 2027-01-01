@@ -120,3 +120,21 @@ test('interrupted request can be retried and storage denial leaves the demo usab
   await page.getByRole('button', { name: /Review checklist/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('Rivals follows selection and resets the full comparison', async ({ page }) => {
+  await page.goto('/#rivals');
+  const table = page.locator('.league-table');
+  const picks = page.locator('.duel button');
+  await table.getByRole('button', { name: /Abhirup Chakraborty/ }).click();
+  const title = page.locator('.league h1');
+  await expect(title).toBeFocused();
+  await expect(title).toHaveText('185 pts behind vs Abhirup Chakraborty');
+  await expect(page.getByText('Both captained Haaland')).toHaveCount(1);
+  await expect(picks).toHaveCount(6);
+  await page.getByRole('button', { name: 'Show all unique picks' }).click();
+  await expect(picks).toHaveCount(18);
+  await table.getByRole('button', { name: /Avirup Chakraborty/ }).click();
+  await expect(title).toHaveText('207 pts behind vs Avirup Chakraborty');
+  await expect(picks).toHaveCount(6);
+  await expect(page.locator('.duel')).toContainText('Captain João Pedro');
+});

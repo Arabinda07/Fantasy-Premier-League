@@ -45,7 +45,7 @@ test('profile production research views', async ({ page, baseURL }) => {
   }
   await measure('filter', () => page.getByRole('searchbox').fill('Chelsea'), page.locator('.forecast-player').first().filter({ hasText: 'Chelsea' }));
   await page.getByRole('searchbox').clear();
-  await measure('simulation', () => page.getByText('Try changes', { exact: true }).click(), page.locator('.forecast li p').filter({ hasText: 'What-if' }).first());
+  await measure('simulation', () => page.getByText('Try changes', { exact: true }).click(), page.locator('.forecast li p').filter({ hasText: 'Simulation' }).first());
   const diagnostics = await page.evaluate(() => {
     const requests = {};
     for (const r of performance.getEntriesByType('resource')) {

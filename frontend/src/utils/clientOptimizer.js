@@ -1127,6 +1127,7 @@ export function analyzeRivals(rivalsData = [], userSquad = [], allPlayers = []) 
       event_points: rival.event_points || 0,
       captain_name: captMatch ? captMatch.web_name : (rival.captain_name ?? null),
       captain_code: rival.captain_element || null,
+      captain_player_code: captMatch?.player_code ?? null,
       shared_players: sharedNames,
       differentials: rivalDiffCards.map((p) => p.name),
       user_differentials: userDiffCards.map((p) => p.name),

@@ -1,5 +1,6 @@
 import '../styles/rivals.css';
 import { useRef, useState } from 'react';
+import { RIVAL_COPY } from '../constants/copyTokens';
 import { currentLineup } from '../utils/lineup';
 import { linkedPlayer } from '../utils/playerComparison';
 
@@ -24,6 +25,7 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
     return { ...rival, rank: useStandings ? row?.rank : rival.rank, points: useStandings ? row?.total : rival.total_points ?? rival.overall_points };
   });
   const [selectedId, select] = useState(null);
+  const [expanded, setExpanded] = useState(false);
   const heading = useRef(null);
   const league = profile?.league_name || liveData.league_name || 'Mini-league';
   if (!rivals.length) return <div className="wire league">
@@ -39,37 +41,43 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
     .sort((a, b) => Math.abs(a.points - total) - Math.abs(b.points - total))[0];
   const priority = above || closest || rivals[0];
   const rival = rivals.find(r => r.entry_id === selectedId) ?? priority;
-  const captain = currentLineup(liveData).starters.find(p => p.is_captain)?.web_name;
+  const captain = currentLineup(liveData).starters.find(p => p.is_captain);
+  const rivalCode = liveData.synced ? rival.captain_player_code : rival.captain_code;
+  const shared = captain?.web_name && rival.captain_name &&
+    (captain.player_code && rivalCode
+      ? String(captain.player_code) === String(rivalCode)
+      : captain.web_name === rival.captain_name && !!linkedPlayer(allPlayers, captain.web_name));
   const { user_differential_cards: yours, rival_differential_cards: theirs, net_delta: swing } = rival;
   const comparable = Array.isArray(yours) && Array.isArray(theirs) && Number.isFinite(swing);
-  const rowCount = comparable ? 3 + Math.max(1, yours.length, theirs.length) : 2;
+  const count = comparable ? Math.max(yours.length, theirs.length) : 0;
+  const limit = expanded ? count : 3;
+  const rowCount = (shared ? 1 : 2) + (comparable ? 1 + Math.max(1, Math.min(limit, count)) : 0);
   const sides = [
-    ['You', captain, yours, rival.your_upside],
+    ['You', captain?.web_name, yours, rival.your_upside],
     [rival.manager_name, rival.captain_name, theirs, rival.rival_upside],
   ];
 
   return <div className="wire league">
     <header>
       <p>{league} · {me?.rank > 0 ? <>Your rank <b className="font-mono">{rank(me)}</b></> : 'Rank unknown'}</p>
-      <h1>{me?.rank === 1 ? 'League leader' : <span className="font-mono">{gap(total, priority)}</span>}</h1>
-      <p>{above ? 'One place above' : closest ? 'Closest rival' : 'Rival'} · {priority.manager_name}
-        {me?.rank === 1 && <> · <span className="font-mono">{gap(total, priority)}</span></>}</p>
+      <h1 tabIndex={-1} ref={heading}><span className="font-mono">{gap(total, rival)}</span> vs {rival.manager_name}</h1>
+      {rival === priority && (above || closest) && <p>{above ? 'One place above' : 'Closest tracked rival'}</p>}
     </header>
 
     <section aria-labelledby="duel-title">
-      <h2 tabIndex={-1} ref={heading} id="duel-title">You vs {rival.manager_name}</h2>
-      {rival !== priority && <p className="font-mono">{gap(total, rival)}</p>}
-      {comparable ? <p><strong className="font-mono">{swing > 0 ? '+' : ''}{swing.toFixed(1)} pts</strong> · Expected points difference<br />
-        Bench included · No captain bonus</p>
-        : <p role="status">Can’t compare these squads.</p>}
-      <div className="duel" style={{ gridTemplateRows: `repeat(${rowCount}, auto)` }}>
+      <h2 className="sr-only" id="duel-title">Squad comparison</h2>
+      {comparable ? <p><strong className="font-mono">{swing > 0 ? '+' : ''}{swing.toFixed(1)} pts</strong> projected swing for you<br />
+        {RIVAL_COPY.swing}</p>
+        : <p role="status">Squad projections unavailable for this rival.</p>}
+      {shared && <p>Both captained <b>{captain.web_name}</b></p>}
+      <div id="duel-picks" className="duel" style={{ gridTemplateRows: `repeat(${rowCount}, auto)` }}>
         {sides.map(([name, cap, picks, sum], side) => <div key={side}>
           <h3>{name}</h3>
-          <p>Captain <b>{cap || 'unknown'}</b></p>
+          {!shared && <p>Captain <b>{cap || 'unknown'}</b></p>}
           {comparable && <>
-            <p>Different players {Number.isFinite(sum) && <span className="font-mono">{sum.toFixed(1)} pts</span>}</p>
+            <p className="duel-total">All unique picks {Number.isFinite(sum) && <span className="font-mono">{sum.toFixed(1)} pts</span>}</p>
             {!picks.length && <p>All picks shared</p>}
-            {[...picks].sort((a, b) => b.xp - a.xp).map((p, i) => {
+            {[...picks].sort((a, b) => b.xp - a.xp).slice(0, limit).map((p, i) => {
               const player = linkedPlayer(allPlayers, p.name);
               return <button key={i} type="button" onClick={() => onInspectPlayer(player ?? {
                 web_name: p.name, position: p.pos, team: p.team, cost: p.cost, expected_points: p.xp,
@@ -81,6 +89,10 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
           </>}
         </div>)}
       </div>
+      {count > 3 && <button type="button" className="wire-link" aria-controls="duel-picks"
+        aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Show top 3 per side' : 'Show all unique picks'}
+      </button>}
     </section>
 
     <section className="league-table">
@@ -92,7 +104,7 @@ export default function RivalThreatMatrix({ liveData, allPlayers = [], onInspect
       <p className="sr-only">Select a manager to compare</p>
       {Number.isFinite(total) && <div><span className="font-mono">{rank(me)}</span><b>You</b><b className="font-mono">{total} pts</b></div>}
       {rivals.map(r => <button key={r.entry_id} type="button" aria-pressed={r === rival}
-        onClick={() => { select(r.entry_id); heading.current.focus(); heading.current.scrollIntoView({ block: 'start' }); }}>
+        onClick={() => { setExpanded(false); select(r.entry_id); heading.current.focus(); heading.current.scrollIntoView({ block: 'start' }); }}>
         <span className="font-mono">{rank(r)}</span>
         <span>{r.manager_name}<small>{r.team_name}</small></span>
         <span className="font-mono">{r.points ?? '—'} pts</span>

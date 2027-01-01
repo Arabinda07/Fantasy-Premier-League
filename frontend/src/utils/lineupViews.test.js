@@ -34,9 +34,22 @@ try {
       week: { gw: 18, moves: [{ out: 'Keeper', in: 'Target' }], bank },
     });
     const html = await view(1);
-    for (const text of ['£1.0m', '£0.9m', '£5.5m', '£6.0m', 'estimated']) assert.ok(html.includes(text), text);
+    for (const text of ['£1.0m', '£0.9m', '£5.5m', 'estimated', 'Transfer targets', 'Market']) assert.ok(html.includes(text), text);
+    assert.doesNotMatch(html, /£6.0m|Most bought|Most sold|price-moves/);
     assert.match(await view(0), /£0.1m short/);
     assert.doesNotMatch(await view(null), /£0.0m|£1.2m|NaN/);
+  });
+  await test('Prices labels only the estimated rows when sales are mixed', async () => {
+    const players = [1, 2].map(player_code => ({ player_code, web_name: 'Player ' + player_code, gw: 18, position: 'DEF', now_cost: 50 }));
+    const renderSquad = actual_starters => render('MarketVelocityTicker', {
+      allPlayers: players, liveData: { gameweek: 18, actual_starters },
+    });
+    const estimates = await renderSquad(players);
+    assert.match(estimates, /Sell.*estimated/);
+    assert.doesNotMatch(estimates, />est[.]</);
+    const mixed = await renderSquad([{ ...players[0], selling_price: 47 }, players[1]]);
+    assert.match(mixed, /£4.7m/);
+    assert.equal(mixed.match(/>est[.]</g)?.length, 1);
   });
   await test('a Dream Team points leader is not a recorded captain', async () => {
     const season = '2025-26';
