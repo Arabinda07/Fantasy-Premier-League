@@ -29,7 +29,7 @@ export function PlanSummary({ week, synced, onCompare, selection, replay, player
             return <li key={index}>{onCompare
               ? <button type="button" onClick={event => onCompare(move, event.currentTarget)}
                   aria-expanded={selection?.pair?.inName === move.in && selection?.pair?.outName === move.out}
-                  aria-controls={selection ? 'swap-review' : undefined}>
+                  aria-controls={selection?.pair?.outName === move.out ? 'swap-review' : undefined}>
                   <span className="sr-only">Compare </span>{pair}<CaretRight aria-hidden="true" />
                 </button>
               : pair}</li>;
@@ -38,8 +38,10 @@ export function PlanSummary({ week, synced, onCompare, selection, replay, player
         {moves.length > 0 && <p>{!comparable ? PLAN_COPY.noComparison :
           <>Full plan <b className="font-mono">{gain > 0 ? '+' : ''}{gain.toFixed(1)} pts</b> vs holding <span className="font-mono">({week.hold_xp.toFixed(1)} pts)</span></>}</p>}
         {capped && <p>5 FT limit reached</p>}
-        {moves.length ? <details className="plan-reasons">
+        {moves.length ? <details key={week.gw} className="plan-reasons">
           <summary>{replay ? 'Plan vs hold' : 'Now or wait?'}</summary>
+          {bankBefore != null && bankBefore !== bank && <p>Starting bank <b className="font-mono">{money(bankBefore)}</b>
+            {cost != null && cost !== 0 && <> · {cost > 0 ? 'Spend' : 'Saving'} <b className="font-mono">{money(Math.abs(cost))}</b></>}</p>}
           {players && moves.map(move => <MoveEvidence key={move.out} move={move} players={players} />)}
           {week.gw < 38 && before != null && <p>Holding leaves <b className="font-mono">{Math.min(5, before + 1)}</b> free {before === 0 ? 'transfer' : 'transfers'} next week.</p>}
           {hit > 0 ? <p>Waiting avoids the hit.</p>
@@ -51,8 +53,7 @@ export function PlanSummary({ week, synced, onCompare, selection, replay, player
         <p><strong className="font-mono">{Number.isFinite(net_xp) ? net_xp.toFixed(1) : '—'} pts</strong>
           <span>Expected{hit == null ? ' · Hit unknown' : hit ? <> after <b className="font-mono">{hit}-point hit</b></> : ' · No hit'}</span></p>
         <dl>
-          <div><dt>Bank</dt><dd>{bankBefore !== bank && money(bankBefore) + ' → '}{money(bank)}</dd></div>
-          {cost != null && cost !== 0 && <div><dt>{cost > 0 ? 'Spend' : 'Saving'}</dt><dd>{money(Math.abs(cost))}</dd></div>}
+          <div><dt>{moves.length ? 'Bank after moves' : 'Bank'}</dt><dd>{money(bank)}</dd></div>
           <div><dt>{synced ? 'Estimated' : 'Assumes'} <span className="font-mono">{before ?? '—'}</span> FT</dt>
             <dd>{after ?? '—'} left{next != null && week.gw < 38 && ' · ' + next + ' next GW'}</dd></div>
         </dl>

@@ -81,8 +81,8 @@ export default function TransferWorkbench({ allPlayers = [], squadPlayers = [], 
       ? String(ownedPlayer?.player_code) : undefined);
 
   useLayoutEffect(() => {
-    if (ownedPlayer) search.current.focus();
-  }, [ownedPlayer]);
+    if (!heading.current) search.current.focus();
+  }, []);
 
   useLayoutEffect(() => {
     if (!selection) return;

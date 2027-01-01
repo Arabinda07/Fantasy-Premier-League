@@ -104,7 +104,8 @@ test('a manager can see where to confirm moves from the opening briefing', async
 test('Planner explains both sides of a move without inventing a plan gain', async ({ page }) => {
   await page.route('**/live_matchday_gw' + gw + '.json', async route => {
     const week = await (await route.fetch()).json();
-    week.multi_horizon_roadmap = [{ gw, transfers_out: ['Barry'], transfers_in: ['João Pedro'], ft_available: 0, hits_taken: 1 }];
+    week.multi_horizon_roadmap = [{ gw, transfers_out: ['Barry'], transfers_in: ['João Pedro'], ft_available: 0, hits_taken: 1 },
+      { gw: gw + 1, transfers_in: [], transfers_out: [] }];
     await route.fulfill({ json: week });
   });
   await page.goto('/#planner');
@@ -116,10 +117,19 @@ test('Planner explains both sides of a move without inventing a plan gain', asyn
   await expect(page.locator('.plan-summary')).toContainText('Hold points unavailable');
   await expect(page.locator('.plan-summary')).toContainText('4-point hit');
   const pair = page.locator('.plan-moves button').first();
+  await expect(page.locator('.finder-results')).toHaveCount(0);
   await pair.press('Enter');
+  await expect(page.locator('.finder-filters select[name=position]')).toHaveValue('FWD');
   await expect(page.locator('.swap-review h2')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(pair).toBeFocused();
+  await expect(page.locator('.player-finder')).toHaveCount(0);
+  const explore = page.getByRole('button', { name: 'Explore alternatives' });
+  await explore.click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.locator('.finder-filters select[name=position]')).toHaveValue('');
+  await page.getByRole('radio', { name: new RegExp('GW' + (gw + 1)) }).click();
+  await expect(page.locator('.player-finder')).toHaveCount(0);
 });
 
 test('a successful but empty archive response can be retried', async ({ page }) => {

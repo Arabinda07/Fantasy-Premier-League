@@ -88,6 +88,7 @@
 .plan-totals summary { cursor: pointer; padding-block: var(--space-5); color: var(--text-secondary); }
 .plan-totals b { margin-left: var(--space-4); color: var(--text-primary); }
 .plan-totals .roll-table tbody tr:first-child td:first-of-type { font-size: var(--text-xl); font-weight: 600; }
+.plan-explore { display: inline-flex; align-items: center; font-weight: 700; }
 .plan-comparison { margin-top: var(--space-10); }
 .matchday-dialog .modal-header:has(#breakdown-title) { padding-inline: 0; margin-bottom: var(--space-5); }
 @container (width < 25rem) {
@@ -103,7 +104,10 @@
   .planner-view .plan-moves { column-gap: var(--space-7); }
 }
 @media (max-width: 600px) {
-  .plan-top { flex-direction: column; align-items: flex-start; margin-bottom: var(--space-7); }
+  .wire.planner-view { margin-top: var(--space-4); }
+  .plan-top { gap: var(--space-3); margin-bottom: var(--space-4); }
+  .plan-top br { display: none; }
+  .plan-top p span { display: inline-block; margin-inline-start: var(--space-2); }
   .plan-top p { text-align: start; }
   .plan-weeks { width: 100%; justify-content: space-between; gap: var(--space-6); }
   .plan-comparison { margin-top: var(--space-9); }

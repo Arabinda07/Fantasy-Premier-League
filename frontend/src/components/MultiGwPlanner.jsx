@@ -3,6 +3,7 @@ import { Choice, ChoiceGroup, Loading } from './Controls';
 import { PlanSummary } from './TransferBreakdownModal';
 import { PLAN_COPY } from '../constants/copyTokens';
 import { currentLineup } from '../utils/lineup';
+import { linkedPlayer } from '../utils/playerComparison';
 import { hasWeekForecasts } from '../utils/transferPlan';
 import useDeadline from '../utils/useDeadline';
 
@@ -36,6 +37,7 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
   const [selection, setSelection] = useState(() => comparePlayer?.player_code &&
     !squadPlayers.some(p => String(p.player_code) === String(comparePlayer.player_code))
     ? { inCode: String(comparePlayer.player_code) } : null);
+  const [finder, setFinder] = useState(() => comparePlayer ?? null);
   const closed = participated === false || !starters.length ? 'No squad' : is_completed ? 'Gameweek complete' : archive ? 'Past gameweek'
     : synced && forecast_gameweek !== gameweek ? 'Forecast unavailable' : null;
   const { ready, passed, deadline } = useDeadline(liveData, !closed);
@@ -49,14 +51,16 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
   const gw = week?.gw ?? gameweek;
   const canCompare = gw === gameweek && hasWeekForecasts(allPlayers, gw);
   function compare(move, origin) {
-    setSelection(selection?.origin === origin ? null : { pair: { inName: move.in, outName: move.out }, origin });
+    const close = selection?.origin === origin;
+    setFinder(close ? null : { move });
+    setSelection(close ? null : { pair: { inName: move.in, outName: move.out }, origin });
   }
   return (
     <div className="wire planner-view">
       <h1 className="sr-only">GW{gw} transfer plan</h1>
       <div className="plan-top">
         {week && <ChoiceGroup className="plan-weeks" label="Plan week" value={index}
-          onChange={i => { setIndex(i); setSelection(null); }}>
+          onChange={i => { setIndex(i); setSelection(null); setFinder(null); }}>
           {roadmap.map((row, i) => <Choice key={row.gw} value={i}
             label={<span className="font-mono">GW{row.gw}</span>}
             endContent={<span>{row.moves.length ? row.moves.length + (row.moves.length === 1 ? ' move' : ' moves') : 'Hold'}</span>} />)}
@@ -68,20 +72,30 @@ export default function MultiGwPlanner({ roadmap, liveData, archive, allPlayers,
       {week ? <>
         <PlanSummary week={week} synced={synced} onCompare={canCompare ? compare : null}
           players={canCompare ? allPlayers : null} selection={selection} replay={passed} />
-        {roadmap.length > 1 && <WeeklyPoints roadmap={roadmap} />}
+
         {!passed && week.moves.length > 0 && <p>{PLAN_COPY.verify}</p>}
       </> : <div>
         <p role="status">{PLAN_COPY.unavailable}</p>
         <button type="button" className="wire-link" onClick={onRetry}>Retry</button>
       </div>}
-      {canCompare ? (
+      {canCompare && <button className="wire-link plan-explore" type="button"
+        aria-expanded={!!finder} onClick={() => { setSelection(null); setFinder(finder ? null : {}); }}>
+        {finder ? 'Close player search' : 'Explore alternatives'}
+      </button>}
+      {week && roadmap.length > 1 && <WeeklyPoints roadmap={roadmap} />}
+      {canCompare && finder && (
         <section className="plan-comparison" aria-label="Compare players">
           <React.Suspense fallback={<Loading label="Loading players…" />}>
-            <TransferWorkbench allPlayers={allPlayers} squadPlayers={squadPlayers} comparePlayer={comparePlayer}
-              selection={selection} onInspectPlayer={onInspectPlayer} onSelect={setSelection} />
+            <TransferWorkbench key={finder.move?.out ?? 'search'} allPlayers={allPlayers} squadPlayers={squadPlayers}
+              comparePlayer={finder.move ? linkedPlayer(squadPlayers, finder.move.out) : finder}
+              selection={selection} onInspectPlayer={onInspectPlayer} onSelect={value => {
+                setSelection(value);
+                if (!value && selection?.pair) setFinder(null);
+              }} />
           </React.Suspense>
         </section>
-      ) : <p role="status">GW{gw} player forecasts unavailable</p>}
+      )}
+      {!canCompare && <p role="status">GW{gw} player forecasts unavailable</p>}
     </div>
   );
 }

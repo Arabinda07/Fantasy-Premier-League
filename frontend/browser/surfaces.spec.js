@@ -86,7 +86,11 @@ for (const width of [360, 390, 768, 1440, 320]) {
         await page.goto('/#' + tab);
         await expect(page.locator('#panel-' + panel)).toBeVisible();
         if (tab === 'lineup') await expect(page.getByRole('button', { name: 'Review transfers' })).toBeEnabled();
-        if (tab === 'planner') await expect(page.locator('.plan-comparison input').first()).toBeVisible();
+        if (tab === 'planner') {
+          await expect(page.getByRole('button', { name: 'Explore alternatives' })).toBeVisible();
+          await expect(page.locator('.player-finder')).toHaveCount(0);
+          if (width === 390) expect((await page.locator('.plan-moves, .plan-hold').boundingBox()).y).toBeLessThan(350);
+        }
         await inspect(tab);
         for (const [name, selector] of Object.entries(dialogs)) {
           if (tab !== (name === 'history' ? 'vault' : 'lineup')) continue;
