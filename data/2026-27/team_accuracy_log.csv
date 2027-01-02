@@ -303,7 +303,7 @@ gameweek,team,pred_xp,actual_pts,bias,actual_goals
 19,Aston Villa,36.79,0.0,36.79,20
 19,Bournemouth,31.91,0.0,31.91,20
 19,Brentford,43.08,0.0,43.08,25
-19,Brighton,43.54,0.0,43.54,25
+19,Brighton,43.54,18.0,25.54,26
 19,Chelsea,35.16,0.0,35.16,22
 19,Coventry City,21.73,0.0,21.73,12
 19,Crystal Palace,22.8,0.0,22.8,12
@@ -314,7 +314,7 @@ gameweek,team,pred_xp,actual_pts,bias,actual_goals
 19,Leeds,44.56,42.0,2.56,24
 19,Liverpool,47.08,0.0,47.08,21
 19,Man City,37.01,0.0,37.01,27
-19,Man Utd,22.96,0.0,22.96,19
+19,Man Utd,25.99,9.0,16.99,21
 19,Newcastle,28.46,0.0,28.46,17
 19,Nott'm Forest,45.03,0.0,45.03,16
 19,Spurs,29.94,0.0,29.94,8

@@ -6,22 +6,6 @@
     "anomaly_type": "clean",
     "recommendation": "proceed",
     "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
-    "timestamp": "2026-11-23T16:45:07.787926+00:00",
-    "details": {
-      "starting_xp": 0.0,
-      "captain": null,
-      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] McGinn | [OUT] Cherki [Squad holds \u00a310.9M in trapped bench capital (Palmer, Cherki). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.2 pts).] | [!] Nightly Price Risk: Cherki (-148,150) (Execute before 01:15 GMT to protect value)",
-      "outlier_flags": []
-    },
-    "gameweek": 12
-  },
-  {
-    "passed": true,
-    "severity_score": 0.1,
-    "abort_probability": 0.02,
-    "anomaly_type": "clean",
-    "recommendation": "proceed",
-    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
     "timestamp": "2026-11-24T14:34:23.922288+00:00",
     "details": {
       "starting_xp": 0.0,
@@ -798,6 +782,23 @@
       "starting_xp": 52.9265,
       "captain": "Haaland",
       "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Jo\u00e3o Pedro | [OUT] Haaland [Squad holds \u00a37.4M in trapped bench capital (Gabriel, Calafiori). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.0 pts).]",
+      "halt_signal_confidence": {},
+      "outlier_flags": []
+    },
+    "gameweek": 20
+  },
+  {
+    "passed": true,
+    "severity_score": 0.1,
+    "abort_probability": 0.02,
+    "anomaly_type": "clean",
+    "recommendation": "proceed",
+    "message": "Guardrail Passed: Squad verified healthy (Severity: 0.10, Abort Prob: 2%)",
+    "timestamp": "2027-01-02T12:45:59.490384+00:00",
+    "details": {
+      "starting_xp": 53.0365,
+      "captain": "Haaland",
+      "action_summary": "EXECUTE 1 FREE TRANSFER(S): [IN] Jo\u00e3o Pedro | [OUT] Haaland [Squad holds \u00a37.3M in trapped bench capital (Gabriel, Calafiori). Pruning via 2 FTs yields +6.5 pts into starters without burning Wildcard (Option Hurdle: 15.0 pts).]",
       "halt_signal_confidence": {},
       "outlier_flags": []
     },
